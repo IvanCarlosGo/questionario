@@ -1,0 +1,75 @@
+<%- include('../partials/header', { titulo: 'Os meus testes', usuario: usuario, secao: 'testes' }) %>
+<% const primeiroNome = usuario.nome.trim().split(/\s+/)[0]; %>
+
+<section class="page-header">
+  <div>
+    <p class="eyebrow">Olá, <%= primeiroNome %></p>
+    <h1>Os meus testes</h1>
+    <p class="muted">Crie testes de escolha múltipla e envie o link aos seus alunos.</p>
+  </div>
+  <a href="/professor/testes/novo" class="btn btn-primary"><%- include('../partials/icon', { icone: 'plus' }) %>Novo teste</a>
+</section>
+
+<% if (testes.length === 0) { %>
+  <div class="card empty-state">
+    <span class="empty-icon"><%- include('../partials/icon', { icone: 'ficheiro' }) %></span>
+    <h2>Ainda não criou nenhum teste</h2>
+    <p>Crie o primeiro teste e partilhe o link com a turma. As respostas aparecem aqui automaticamente.</p>
+    <a href="/professor/testes/novo" class="btn btn-primary"><%- include('../partials/icon', { icone: 'plus' }) %>Criar o primeiro teste</a>
+  </div>
+<% } else { %>
+  <div class="grid">
+    <% testes.forEach((teste) => { %>
+      <article class="card test-card">
+        <% const estado = estadoTeste(teste); %>
+        <div class="test-card-top">
+          <div class="meta-linha">
+            <span class="badge <%= { agendado: 'badge-aviso', aberto: 'badge-sucesso', fechado: '' }[estado] %>"><span class="ponto-estado"></span><%= { agendado: 'Agendado', aberto: 'Aberto', fechado: 'Fechado' }[estado] %></span>
+            <span class="badge badge-primaria"><%= teste.perguntas.length %> <%= teste.perguntas.length === 1 ? 'pergunta' : 'perguntas' %></span>
+          </div>
+          <span class="muted small"><%= new Date(teste.criado_em).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }) %></span>
+        </div>
+        <% if (estado === 'agendado') { %>
+          <p class="muted small" style="margin-top:-6px">Abre <%= formatarDataHora(teste.abre_em) %></p>
+        <% } else if (estado === 'aberto' && teste.fecha_em) { %>
+          <p class="muted small" style="margin-top:-6px">Fecha <%= formatarDataHora(teste.fecha_em) %></p>
+        <% } %>
+        <h2><a href="/professor/testes/<%= teste.id %>"><%= teste.titulo %></a></h2>
+        <% if (teste.descricao) { %><p class="descricao"><%= teste.descricao %></p><% } %>
+
+        <div class="test-card-stats">
+          <div class="mini-stat">
+            <strong><%= teste.totalRespostas %></strong>
+            <span><%= Number(teste.totalRespostas) === 1 ? 'resposta' : 'respostas' %></span>
+          </div>
+          <div class="mini-stat">
+            <strong><%= teste.mediaPercentagem === null ? '—' : teste.mediaPercentagem + '%' %></strong>
+            <span>média</span>
+          </div>
+          <% if (teste.mostrar_resultado === 'depois') { %>
+            <div style="margin-left:auto; align-self:center">
+              <% if (teste.resultado_publicado) { %>
+                <span class="badge badge-sucesso"><%- include('../partials/icon', { icone: 'olho' }) %>Publicado</span>
+              <% } else { %>
+                <span class="badge badge-aviso"><%- include('../partials/icon', { icone: 'olhoFechado' }) %>Por publicar</span>
+              <% } %>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="test-card-actions">
+          <a href="/professor/testes/<%= teste.id %>" class="btn btn-secondary btn-small">Ver resultados</a>
+          <button type="button" class="btn btn-ghost btn-small" data-copiar="/t/<%= teste.id %>">
+            <%- include('../partials/icon', { icone: 'link' }) %><span class="rotulo">Copiar link</span>
+          </button>
+          <span class="espaco"></span>
+          <form method="POST" action="/professor/testes/<%= teste.id %>/eliminar" onsubmit="return confirm('Eliminar este teste e todas as respostas associadas?');" class="inline-form">
+            <button type="submit" class="btn btn-icon" title="Eliminar teste" aria-label="Eliminar teste"><%- include('../partials/icon', { icone: 'trash' }) %></button>
+          </form>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

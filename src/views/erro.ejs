@@ -1,0 +1,12 @@
+<%- include('partials/header', { titulo: titulo, usuario: usuario }) %>
+
+<div class="card empty-state erro-card">
+  <span class="empty-icon"><%- include('partials/icon', { icone: 'alerta' }) %></span>
+  <h1><%= titulo %></h1>
+  <p><%= mensagem %></p>
+  <% if (usuario) { %>
+    <a href="/" class="btn btn-secondary">Voltar ao início</a>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

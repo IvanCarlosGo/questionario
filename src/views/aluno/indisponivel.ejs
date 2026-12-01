@@ -1,0 +1,38 @@
+<%- include('../partials/header', { titulo: teste.titulo, usuario: usuario, classeContainer: 'container-estreito' }) %>
+
+<div class="card empty-state estado-card">
+  <% if (estado === 'agendado') { %>
+    <span class="empty-icon"><%- include('../partials/icon', { icone: 'relogio' }) %></span>
+    <p class="eyebrow">Ainda não abriu</p>
+    <h1><%= teste.titulo %></h1>
+    <p>Este teste abre <strong><%= formatarDataHora(teste.abre_em) %></strong>. Volte a abrir o link nessa altura.</p>
+    <% if (abreDaquiMs !== null && abreDaquiMs < 24 * 60 * 60 * 1000) { %>
+      <div class="contagem">
+        <span class="muted small">Abre dentro de</span>
+        <strong id="contagem">--:--</strong>
+      </div>
+      <script>
+        (function () {
+          var limite = Date.now() + <%= Math.round(abreDaquiMs) %>;
+          var alvo = document.getElementById('contagem');
+          var relogio = setInterval(function () {
+            var s = Math.max(0, Math.floor((limite - Date.now()) / 1000));
+            var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), seg = s % 60;
+            alvo.textContent = (h > 0 ? h + 'h ' : '') + String(m).padStart(2, '0') + 'm ' + String(seg).padStart(2, '0') + 's';
+            if (s <= 0) {
+              clearInterval(relogio);
+              window.location.reload();
+            }
+          }, 500);
+        })();
+      </script>
+    <% } %>
+  <% } else { %>
+    <span class="empty-icon"><%- include('../partials/icon', { icone: 'cadeado' }) %></span>
+    <p class="eyebrow">Teste fechado</p>
+    <h1><%= teste.titulo %></h1>
+    <p>Este teste fechou <strong><%= formatarDataHora(teste.fecha_em) %></strong> e já não aceita respostas.</p>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>

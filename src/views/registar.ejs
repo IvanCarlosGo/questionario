@@ -1,0 +1,39 @@
+<%- include('partials/header', { titulo: 'Criar conta', usuario: null, classeBody: 'auth' }) %>
+
+<div class="card auth-card">
+  <div class="auth-logo">
+    <span class="brand-mark"><%- include('partials/icon', { icone: 'logo' }) %></span>
+  </div>
+  <h1>Criar conta de professor</h1>
+  <p class="auth-subtitulo">Crie testes e partilhe-os com os seus alunos por link.</p>
+
+  <% if (erro) { %>
+    <p class="alerta"><%- include('partials/icon', { icone: 'alerta' }) %><%= erro %></p>
+  <% } %>
+
+  <form method="POST" action="/registar" class="form">
+    <label>
+      Nome completo
+      <input type="text" name="nome" autocomplete="name" placeholder="ex.: Ana Ferreira" required autofocus />
+    </label>
+    <label>
+      Nome de utilizador
+      <input type="text" name="username" autocomplete="username" required />
+    </label>
+    <label>
+      Palavra-passe
+      <input type="password" name="password" autocomplete="new-password" required minlength="4" />
+      <span class="campo-ajuda">Mínimo de 4 caracteres.</span>
+    </label>
+    <button type="submit" class="btn btn-primary btn-large btn-block">Criar conta</button>
+  </form>
+
+  <p class="auth-rodape">Já tem conta? <a href="/login">Entrar</a></p>
+
+  <div class="auth-nota">
+    <%- include('partials/icon', { icone: 'info' }) %>
+    <span>Os alunos não precisam de conta: respondem aos testes pelo link que lhes enviar.</span>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,124 @@
+<%- include('../partials/header', { titulo: 'Relatórios', usuario: usuario, secao: 'relatorios' }) %>
+<%
+  const nivel = (pct) => (pct >= 75 ? 'alta' : pct >= 50 ? 'media' : 'baixa');
+  const totalRespostas = todasRespostas.length;
+  const mediaGlobal = totalRespostas
+    ? Math.round(todasRespostas.reduce((s, r) => s + (r.total ? r.nota / r.total : 0), 0) / totalRespostas * 100)
+    : null;
+  const turmas = new Set(todasRespostas.map((r) => r.turma));
+%>
+
+<section class="page-header">
+  <div>
+    <p class="eyebrow">Visão geral</p>
+    <h1>Relatórios</h1>
+    <p class="muted">Desempenho dos alunos em todos os seus testes.</p>
+  </div>
+</section>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <span class="stat-label">Testes</span>
+    <span class="stat-valor"><%= resumoPorTeste.length %></span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Respostas</span>
+    <span class="stat-valor"><%= totalRespostas %></span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Média global</span>
+    <span class="stat-valor"><%= mediaGlobal === null ? '—' : mediaGlobal + '%' %></span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Turmas</span>
+    <span class="stat-valor"><%= turmas.size || '—' %></span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Resumo por teste</h2>
+  </div>
+  <% if (resumoPorTeste.length === 0) { %>
+    <p class="muted">Ainda não criou nenhum teste.</p>
+  <% } else { %>
+    <div class="tabela-scroll">
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th>Teste</th>
+            <th>Perguntas</th>
+            <th>Respostas</th>
+            <th>Nota média</th>
+            <th>Média</th>
+            <th>Melhor / Pior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% resumoPorTeste.forEach((t) => { const temRespostas = Number(t.total_respostas) > 0; const pct = temRespostas ? Math.round(Number(t.media_percentagem)) : 0; %>
+            <tr>
+              <td><a href="/professor/testes/<%= t.id %>"><%= t.titulo %></a></td>
+              <td><%= t.total_perguntas %></td>
+              <td><%= t.total_respostas %></td>
+              <td>
+                <% if (temRespostas) { %><%= Number(t.media_nota).toFixed(1) %> / <%= t.total_perguntas %><% } else { %><span class="muted">—</span><% } %>
+              </td>
+              <td>
+                <% if (temRespostas) { %>
+                  <div class="barra">
+                    <div class="barra-trilho"><div class="barra-preenchida" style="width: <%= pct %>%"></div></div>
+                    <span><%= pct %>%</span>
+                  </div>
+                <% } else { %>
+                  <span class="muted">sem respostas</span>
+                <% } %>
+              </td>
+              <td>
+                <% if (temRespostas) { %><%= t.nota_maxima %> / <%= t.nota_minima %><% } else { %><span class="muted">—</span><% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Todas as respostas</h2>
+    <span class="badge"><%- include('../partials/icon', { icone: 'users' }) %><%= totalRespostas %></span>
+  </div>
+  <% if (totalRespostas === 0) { %>
+    <p class="muted">Ainda não há respostas de alunos.</p>
+  <% } else { %>
+    <div class="tabela-scroll">
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th>Aluno</th>
+            <th>Turma</th>
+            <th>Ano letivo</th>
+            <th>Teste</th>
+            <th>Nota</th>
+            <th>Enviado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% todasRespostas.forEach((r) => { const pct = r.total ? Math.round((r.nota / r.total) * 100) : 0; %>
+            <tr>
+              <td class="forte"><%= r.aluno_nome %></td>
+              <td><%= r.turma %></td>
+              <td><%= r.ano_letivo %></td>
+              <td><%= r.teste_titulo %></td>
+              <td><span class="nota-pill <%= nivel(pct) %>"><%= r.nota %> / <%= r.total %> · <%= pct %>%</span></td>
+              <td class="muted"><%= new Date(r.enviado_em).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>

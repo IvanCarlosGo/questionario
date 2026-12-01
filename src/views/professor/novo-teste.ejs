@@ -1,0 +1,90 @@
+<%- include('../partials/header', { titulo: 'Novo teste', usuario: usuario, secao: 'testes', classeContainer: 'container-estreito' }) %>
+
+<a href="/professor" class="voltar-link"><%- include('../partials/icon', { icone: 'voltar' }) %>Os meus testes</a>
+
+<section class="page-header">
+  <div>
+    <h1>Novo teste</h1>
+    <p class="muted">Escreva as perguntas e marque a opção correta de cada uma.</p>
+  </div>
+</section>
+
+<% if (erro) { %>
+  <p class="alerta"><%- include('../partials/icon', { icone: 'alerta' }) %><%= erro %></p>
+<% } %>
+
+<form method="POST" action="/professor/testes/novo" class="form" id="form-teste">
+  <div class="card" style="margin:0">
+    <div class="seccao-titulo">
+      <span class="seccao-icone"><%- include('../partials/icon', { icone: 'ficheiro' }) %></span>
+      <div>
+        <h2>Detalhes</h2>
+        <p class="muted">O que os alunos veem no topo do teste.</p>
+      </div>
+    </div>
+    <div class="form">
+      <label>
+        Título do teste
+        <input type="text" name="titulo" placeholder="ex.: Ficha de Matemática — Frações" required value="<%= valores && valores.titulo ? valores.titulo : '' %>" />
+      </label>
+      <label>
+        <span class="label-linha">Descrição <span class="campo-ajuda">Opcional</span></span>
+        <textarea name="descricao" rows="2" placeholder="Instruções ou contexto para os alunos"><%= valores && valores.descricao ? valores.descricao : '' %></textarea>
+      </label>
+    </div>
+  </div>
+
+  <div class="card" style="margin:0">
+    <div class="seccao-titulo">
+      <span class="seccao-icone"><%- include('../partials/icon', { icone: 'definicoes' }) %></span>
+      <div>
+        <h2>Configurações</h2>
+        <p class="muted">Pode alterá-las mais tarde na página do teste.</p>
+      </div>
+    </div>
+    <%- include('_configuracoes', { config: config }) %>
+  </div>
+
+  <div id="perguntas-container"></div>
+
+  <button type="button" id="btn-add-pergunta" class="btn btn-add-pergunta">
+    <%- include('../partials/icon', { icone: 'plus' }) %>Adicionar pergunta
+  </button>
+
+  <div class="barra-acoes">
+    <span class="info" id="resumo-perguntas"></span>
+    <a href="/professor" class="btn btn-link">Cancelar</a>
+    <button type="submit" class="btn btn-primary"><%- include('../partials/icon', { icone: 'check' }) %>Guardar teste</button>
+  </div>
+</form>
+
+<template id="template-pergunta">
+  <div class="card pergunta-bloco" style="margin:0">
+    <div class="pergunta-cabecalho">
+      <h3><span class="numero-pergunta pergunta-numero"></span>Pergunta</h3>
+      <button type="button" class="btn btn-icon btn-remover-pergunta" title="Remover pergunta" aria-label="Remover pergunta"><%- include('../partials/icon', { icone: 'trash' }) %></button>
+    </div>
+    <label>
+      Enunciado
+      <input type="text" class="input-enunciado" placeholder="Escreva a pergunta" required />
+    </label>
+    <div class="opcoes-titulo">
+      <span>Opções de resposta</span>
+      <span class="campo-ajuda">Clique no círculo para marcar a correta</span>
+    </div>
+    <div class="opcoes-container"></div>
+    <button type="button" class="btn btn-ghost btn-small btn-add-opcao"><%- include('../partials/icon', { icone: 'plus' }) %>Adicionar opção</button>
+  </div>
+</template>
+
+<template id="template-opcao">
+  <div class="opcao-linha">
+    <input type="radio" class="radio-correta" title="Marcar como correta" aria-label="Marcar como correta" required />
+    <input type="text" class="input-opcao" placeholder="Texto da opção" required />
+    <button type="button" class="btn btn-icon btn-remover-opcao" title="Remover opção" aria-label="Remover opção"><%- include('../partials/icon', { icone: 'x' }) %></button>
+  </div>
+</template>
+
+<script src="/public/js/novo-teste.js"></script>
+
+<%- include('../partials/footer') %>

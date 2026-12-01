@@ -1,0 +1,41 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: questionario-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_NAME:-questionario}
+      MYSQL_USER: ${DB_USER:-questionario}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-questionario}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-rootpassword}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: questionario-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PORT: ${PORT:-3500}
+      SESSION_SECRET: ${SESSION_SECRET:-chave-secreta-de-desenvolvimento-com-32-chars}
+      TZ: ${TZ:-Europe/Lisbon}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-questionario}
+      DB_USER: ${DB_USER:-questionario}
+      DB_PASSWORD: ${DB_PASSWORD:-questionario}
+    ports:
+      - "${PORT:-3500}:${PORT:-3500}"
+
+volumes:
+  mysql_data:

@@ -1,0 +1,49 @@
+<%
+  const temUsuario = typeof usuario !== 'undefined' && usuario;
+  const seccaoAtual = typeof secao !== 'undefined' ? secao : '';
+  const iniciais = temUsuario
+    ? usuario.nome.trim().split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
+    : '';
+%><!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof titulo !== 'undefined' ? titulo + ' · Questionário' : 'Questionário' %></title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234f46e5'/%3E%3Cpath d='M11 15l3 3 9-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/public/css/style.css" />
+</head>
+<body class="<%= typeof classeBody !== 'undefined' ? classeBody : '' %>">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <% if (temUsuario) { %>
+        <a class="brand" href="/">
+          <span class="brand-mark"><%- include('icon', { icone: 'logo' }) %></span>
+          <span class="brand-texto">Questionário</span>
+        </a>
+      <% } else { %>
+        <span class="brand">
+          <span class="brand-mark"><%- include('icon', { icone: 'logo' }) %></span>
+          <span class="brand-texto">Questionário</span>
+        </span>
+      <% } %>
+
+      <% if (temUsuario) { %>
+        <nav class="topnav">
+          <a href="/professor" class="nav-link <%= seccaoAtual === 'testes' ? 'ativo' : '' %>">Testes</a>
+          <a href="/professor/relatorios" class="nav-link <%= seccaoAtual === 'relatorios' ? 'ativo' : '' %>">Relatórios</a>
+          <div class="user-menu">
+            <span class="avatar" title="<%= usuario.nome %>"><%= iniciais %></span>
+            <span class="user-nome"><%= usuario.nome %></span>
+            <form action="/logout" method="POST" class="inline-form">
+              <button type="submit" class="btn btn-icon" title="Sair" aria-label="Sair"><%- include('icon', { icone: 'sair' }) %></button>
+            </form>
+          </div>
+        </nav>
+      <% } %>
+    </div>
+  </header>
+  <main class="container <%= typeof classeContainer !== 'undefined' ? classeContainer : '' %>">

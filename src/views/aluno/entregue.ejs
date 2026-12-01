@@ -1,0 +1,24 @@
+<%- include('../partials/header', { titulo: 'Entregue · ' + teste.titulo, usuario: usuario, classeContainer: 'container-estreito' }) %>
+
+<div class="card empty-state estado-card">
+  <span class="empty-icon sucesso-icon"><%- include('../partials/icon', { icone: 'check' }) %></span>
+  <p class="eyebrow">Entrega registada</p>
+  <h1><%= teste.titulo %></h1>
+  <p>As suas respostas foram guardadas. O professor vai publicar os resultados mais tarde. Nessa altura, abra novamente o link do teste neste dispositivo, ou o link abaixo, para ver a nota e a correção.</p>
+
+  <div class="meta-linha" style="justify-content:center; margin-bottom:22px">
+    <span class="badge"><%- include('../partials/icon', { icone: 'user' }) %><%= resposta.aluno_nome %></span>
+    <span class="badge">Turma <%= resposta.turma %></span>
+    <span class="badge"><%= resposta.ano_letivo %></span>
+    <span class="badge"><%- include('../partials/icon', { icone: 'calendario' }) %><%= formatarDataHora(resposta.enviadoEm) %></span>
+  </div>
+
+  <div class="link-partilha" style="max-width:520px; margin:0 auto">
+    <input type="text" id="link-resultado" value="<%= linkResultado %>" readonly onclick="this.select()" aria-label="Link do resultado" />
+    <button type="button" class="btn btn-secondary" data-copiar="#link-resultado">
+      <%- include('../partials/icon', { icone: 'copy' }) %><span class="rotulo">Copiar</span>
+    </button>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,232 @@
+<%- include('../partials/header', { titulo: teste.titulo, usuario: usuario, classeContainer: 'container-estreito' }) %>
+<%
+  const totalPerguntas = teste.perguntas.length;
+  const umaPorVez = !!teste.uma_por_vez;
+%>
+
+<div class="card teste-hero">
+  <p class="eyebrow">Teste</p>
+  <h1><%= teste.titulo %></h1>
+  <% if (teste.descricao) { %><p class="descricao"><%= teste.descricao %></p><% } %>
+  <div class="meta-linha">
+    <span class="badge badge-primaria"><%- include('../partials/icon', { icone: 'lista' }) %><%= totalPerguntas %> <%= totalPerguntas === 1 ? 'pergunta' : 'perguntas' %></span>
+    <% if (teste.fecha_em) { %>
+      <span class="badge badge-aviso"><%- include('../partials/icon', { icone: 'relogio' }) %>Fecha <%= formatarDataHora(teste.fecha_em) %></span>
+    <% } %>
+    <span class="badge">Só pode submeter uma vez</span>
+  </div>
+</div>
+
+<% if (erro) { %>
+  <p class="alerta"><%- include('../partials/icon', { icone: 'alerta' }) %><%= erro %></p>
+<% } %>
+
+<form method="POST" action="/t/<%= teste.id %>" id="form-resposta" class="<%= umaPorVez ? 'modo-passos' : '' %>" novalidate>
+  <input type="hidden" name="automatica" value="0" id="campo-automatica" />
+
+  <div class="progresso" aria-live="polite">
+    <span class="progresso-texto" id="progresso-texto">0 de <%= totalPerguntas %> respondidas</span>
+    <div class="barra-trilho"><div class="barra-preenchida" id="barra-progresso"></div></div>
+    <% if (fechaDaquiMs !== null) { %>
+      <span class="temporizador" id="temporizador" title="Tempo até o teste fechar"><%- include('../partials/icon', { icone: 'relogio' }) %><span id="tempo-restante">--:--</span></span>
+    <% } %>
+  </div>
+
+  <div class="card passo" data-passo="0">
+    <div class="seccao-titulo">
+      <span class="seccao-icone"><%- include('../partials/icon', { icone: 'user' }) %></span>
+      <div>
+        <h2>Identificação</h2>
+        <p class="muted">Para o professor saber de quem é o teste.</p>
+      </div>
+    </div>
+    <div class="form-grid">
+      <label class="span-2">
+        Nome completo
+        <input type="text" name="aluno_nome" value="<%= valores.aluno_nome %>" maxlength="255" autocomplete="name" placeholder="ex.: Maria Silva" required autofocus />
+      </label>
+      <label>
+        Turma
+        <input type="text" name="turma" value="<%= valores.turma %>" maxlength="50" placeholder="ex.: 9.º B" required />
+      </label>
+      <label>
+        Ano letivo
+        <input type="text" name="ano_letivo" value="<%= valores.ano_letivo %>" maxlength="20" placeholder="ex.: 2026/2027" required />
+      </label>
+    </div>
+    <% if (umaPorVez) { %>
+      <div class="passo-nav">
+        <span></span>
+        <button type="button" class="btn btn-primary" data-ir="seguinte">Começar<%- include('../partials/icon', { icone: 'seta' }) %></button>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (umaPorVez) { %>
+    <nav class="pontos" id="pontos" aria-label="Ir para a pergunta">
+      <% teste.perguntas.forEach((p, i) => { %>
+        <button type="button" class="ponto" data-ir="<%= i + 1 %>" aria-label="Pergunta <%= i + 1 %>"><%= i + 1 %></button>
+      <% }) %>
+    </nav>
+  <% } %>
+
+  <% teste.perguntas.forEach((p, i) => { %>
+    <div class="card pergunta-card passo" data-passo="<%= i + 1 %>" data-pergunta>
+      <p class="eyebrow">Pergunta <%= i + 1 %> de <%= totalPerguntas %></p>
+      <h3><%= p.enunciado %></h3>
+      <div class="opcoes-resposta">
+        <% p.opcoes.forEach((opcao, j) => { %>
+          <label class="opcao-selecao">
+            <input type="radio" name="respostas[<%= p.id %>]" value="<%= j %>" <%= String(marcadas[p.id]) === String(j) ? 'checked' : '' %> />
+            <span><%= opcao %></span>
+          </label>
+        <% }) %>
+      </div>
+      <% if (umaPorVez) { %>
+        <div class="passo-nav">
+          <button type="button" class="btn btn-secondary" data-ir="anterior"><%- include('../partials/icon', { icone: 'voltar' }) %>Anterior</button>
+          <% if (i < totalPerguntas - 1) { %>
+            <button type="button" class="btn btn-primary" data-ir="seguinte">Seguinte<%- include('../partials/icon', { icone: 'seta' }) %></button>
+          <% } else { %>
+            <button type="submit" class="btn btn-primary"><%- include('../partials/icon', { icone: 'enviar' }) %>Submeter respostas</button>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+  <% }) %>
+
+  <% if (!umaPorVez) { %>
+    <div class="card submeter-card">
+      <h2>Pronto para entregar?</h2>
+      <p>Depois de submeter não poderá alterar as respostas.</p>
+      <button type="submit" class="btn btn-primary btn-large"><%- include('../partials/icon', { icone: 'enviar' }) %>Submeter respostas</button>
+    </div>
+  <% } %>
+</form>
+
+<script>
+  (function () {
+    var form = document.getElementById('form-resposta');
+    var total = <%= totalPerguntas %>;
+    var umaPorVez = <%= umaPorVez ? 'true' : 'false' %>;
+    var fechaDaquiMs = <%= fechaDaquiMs === null ? 'null' : Math.round(fechaDaquiMs) %>;
+    var textoProgresso = document.getElementById('progresso-texto');
+    var barra = document.getElementById('barra-progresso');
+    var passos = Array.prototype.slice.call(form.querySelectorAll('.passo'));
+    var pontos = Array.prototype.slice.call(form.querySelectorAll('.ponto'));
+    var camposIdentificacao = Array.prototype.slice.call(passos[0].querySelectorAll('input[required]'));
+    var passoAtual = 0;
+    var aSubmeter = false;
+
+    function respondida(bloco) {
+      return !!bloco.querySelector('input[type="radio"]:checked');
+    }
+
+    function contarRespondidas() {
+      return passos.slice(1).filter(respondida).length;
+    }
+
+    function atualizarProgresso() {
+      var respondidas = contarRespondidas();
+      barra.style.width = (total ? (respondidas / total) * 100 : 0) + '%';
+      if (umaPorVez && passoAtual > 0) {
+        textoProgresso.textContent = 'Pergunta ' + passoAtual + ' de ' + total + ' · ' + respondidas + (respondidas === 1 ? ' respondida' : ' respondidas');
+      } else {
+        textoProgresso.textContent = respondidas + ' de ' + total + (total === 1 ? ' respondida' : ' respondidas');
+      }
+      pontos.forEach(function (ponto, i) {
+        ponto.classList.toggle('respondida', respondida(passos[i + 1]));
+        ponto.classList.toggle('atual', passoAtual === i + 1);
+      });
+    }
+
+    function identificacaoValida() {
+      for (var i = 0; i < camposIdentificacao.length; i += 1) {
+        if (!camposIdentificacao[i].value.trim()) {
+          camposIdentificacao[i].reportValidity();
+          camposIdentificacao[i].focus();
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function irPara(indice) {
+      if (indice < 0 || indice > total) return;
+      if (indice > 0 && !identificacaoValida()) {
+        if (umaPorVez) irPara(0);
+        return;
+      }
+      passoAtual = indice;
+      passos.forEach(function (passo, i) {
+        passo.classList.toggle('ativo', i === indice);
+      });
+      form.classList.toggle('a-responder', indice > 0);
+      atualizarProgresso();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    form.addEventListener('change', atualizarProgresso);
+
+    form.addEventListener('click', function (event) {
+      var botao = event.target.closest('[data-ir]');
+      if (!botao) return;
+      var destino = botao.getAttribute('data-ir');
+      if (destino === 'seguinte') irPara(passoAtual + 1);
+      else if (destino === 'anterior') irPara(passoAtual - 1);
+      else irPara(parseInt(destino, 10));
+    });
+
+    form.addEventListener('submit', function (event) {
+      if (aSubmeter) return;
+      if (!identificacaoValida()) {
+        event.preventDefault();
+        if (umaPorVez) irPara(0);
+        return;
+      }
+      var emFalta = total - contarRespondidas();
+      var mensagem = emFalta > 0
+        ? 'Tem ' + emFalta + (emFalta === 1 ? ' pergunta' : ' perguntas') + ' sem resposta. Submeter mesmo assim?'
+        : 'Submeter as respostas? Não poderá alterá-las depois.';
+      if (!confirm(mensagem)) {
+        event.preventDefault();
+        if (umaPorVez && emFalta > 0) {
+          var primeira = passos.slice(1).findIndex(function (p) { return !respondida(p); });
+          if (primeira >= 0) irPara(primeira + 1);
+        }
+        return;
+      }
+      aSubmeter = true;
+    });
+
+    // Contagem decrescente até ao fecho; quando chega a zero, entrega automaticamente.
+    if (fechaDaquiMs !== null) {
+      var limite = Date.now() + fechaDaquiMs;
+      var temporizador = document.getElementById('temporizador');
+      var tempo = document.getElementById('tempo-restante');
+      var relogio = setInterval(function () {
+        var restante = Math.max(0, limite - Date.now());
+        var s = Math.floor(restante / 1000);
+        var h = Math.floor(s / 3600);
+        var m = Math.floor((s % 3600) / 60);
+        var seg = s % 60;
+        tempo.textContent = (h > 0 ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(seg).padStart(2, '0');
+        temporizador.classList.toggle('urgente', restante <= 5 * 60 * 1000);
+        if (restante <= 0) {
+          clearInterval(relogio);
+          aSubmeter = true;
+          document.getElementById('campo-automatica').value = '1';
+          form.submit();
+        }
+      }, 250);
+    }
+
+    if (umaPorVez) {
+      irPara(0);
+    } else {
+      atualizarProgresso();
+    }
+  })();
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,183 @@
+<%- include('../partials/header', { titulo: teste.titulo, usuario: usuario, secao: 'testes' }) %>
+<%
+  const totalPerguntas = teste.perguntas.length;
+  const nivel = (pct) => (pct >= 75 ? 'alta' : pct >= 50 ? 'media' : 'baixa');
+  const turmas = new Set(respostas.map((r) => r.turma));
+  const estado = estadoTeste(teste);
+  const ESTADOS = {
+    agendado: { classe: 'badge-aviso', texto: 'Agendado' },
+    aberto: { classe: 'badge-sucesso', texto: 'Aberto' },
+    fechado: { classe: '', texto: 'Fechado' }
+  };
+  const resultadoDepois = teste.mostrar_resultado === 'depois';
+%>
+
+<a href="/professor" class="voltar-link"><%- include('../partials/icon', { icone: 'voltar' }) %>Os meus testes</a>
+
+<section class="page-header">
+  <div>
+    <h1><%= teste.titulo %></h1>
+    <% if (teste.descricao) { %><p class="muted"><%= teste.descricao %></p><% } %>
+    <div class="meta-linha">
+      <span class="badge <%= ESTADOS[estado].classe %>"><span class="ponto-estado"></span><%= ESTADOS[estado].texto %></span>
+      <span class="badge badge-primaria"><%= totalPerguntas %> <%= totalPerguntas === 1 ? 'pergunta' : 'perguntas' %></span>
+      <% if (teste.abre_em || teste.fecha_em) { %>
+        <span class="badge"><%- include('../partials/icon', { icone: 'relogio' }) %>
+          <% if (teste.abre_em && teste.fecha_em) { %><%= formatarDataHora(teste.abre_em) %> – <%= formatarDataHora(teste.fecha_em) %>
+          <% } else if (teste.abre_em) { %>Abre <%= formatarDataHora(teste.abre_em) %>
+          <% } else { %>Fecha <%= formatarDataHora(teste.fecha_em) %><% } %>
+        </span>
+      <% } %>
+      <% if (teste.baralhar_perguntas) { %><span class="badge">Perguntas baralhadas</span><% } %>
+      <% if (teste.uma_por_vez) { %><span class="badge">Uma de cada vez</span><% } %>
+    </div>
+  </div>
+  <form method="POST" action="/professor/testes/<%= teste.id %>/eliminar" onsubmit="return confirm('Eliminar este teste e todas as respostas associadas?');" class="inline-form">
+    <button type="submit" class="btn btn-danger btn-small"><%- include('../partials/icon', { icone: 'trash' }) %>Eliminar</button>
+  </form>
+</section>
+
+<div class="card share-card">
+  <div class="share-card-titulo">
+    <%- include('../partials/icon', { icone: 'enviar' }) %>
+    <h2 style="margin:0">Partilhar com os alunos</h2>
+  </div>
+  <p class="muted" style="margin:0">Envie este link. Os alunos não precisam de conta: indicam o nome, a turma e o ano letivo antes de responder.</p>
+  <div class="link-partilha">
+    <input type="text" id="link-teste" value="<%= linkTeste %>" readonly onclick="this.select()" aria-label="Link do teste" />
+    <button type="button" class="btn btn-primary" data-copiar="#link-teste">
+      <%- include('../partials/icon', { icone: 'copy' }) %><span class="rotulo">Copiar link</span>
+    </button>
+  </div>
+</div>
+
+<% if (resultadoDepois) { %>
+  <div class="card publicar-card <%= teste.resultado_publicado ? 'publicado' : '' %>">
+    <span class="seccao-icone"><%- include('../partials/icon', { icone: teste.resultado_publicado ? 'olho' : 'olhoFechado' }) %></span>
+    <div class="publicar-texto">
+      <% if (teste.resultado_publicado) { %>
+        <h3>Resultados publicados</h3>
+        <p class="muted small">Os alunos já podem ver a nota e a correção ao abrir o link do teste.</p>
+      <% } else { %>
+        <h3>Resultados ocultos</h3>
+        <p class="muted small">Os alunos só veem que a entrega foi registada. Publique quando quiser mostrar a nota e a correção.</p>
+      <% } %>
+    </div>
+    <form method="POST" action="/professor/testes/<%= teste.id %>/publicar" class="inline-form">
+      <% if (teste.resultado_publicado) { %>
+        <input type="hidden" name="publicar" value="0" />
+        <button type="submit" class="btn btn-secondary">Ocultar resultados</button>
+      <% } else { %>
+        <input type="hidden" name="publicar" value="1" />
+        <button type="submit" class="btn btn-primary"><%- include('../partials/icon', { icone: 'olho' }) %>Publicar resultados</button>
+      <% } %>
+    </form>
+  </div>
+<% } %>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <span class="stat-label">Respostas</span>
+    <span class="stat-valor"><%= respostas.length %></span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Nota média</span>
+    <span class="stat-valor">
+      <% if (estatisticas) { %><%= estatisticas.media.toFixed(1) %> <small>/ <%= totalPerguntas %></small><% } else { %>—<% } %>
+    </span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Melhor nota</span>
+    <span class="stat-valor">
+      <% if (estatisticas) { %><%= estatisticas.maxima %> <small>/ <%= totalPerguntas %></small><% } else { %>—<% } %>
+    </span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Turmas</span>
+    <span class="stat-valor"><%= turmas.size || '—' %></span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Respostas dos alunos</h2>
+    <span class="badge"><%- include('../partials/icon', { icone: 'users' }) %><%= respostas.length %></span>
+  </div>
+  <% if (respostas.length === 0) { %>
+    <div class="empty-state" style="padding:24px 0 8px">
+      <span class="empty-icon"><%- include('../partials/icon', { icone: 'users' }) %></span>
+      <h3>Ainda sem respostas</h3>
+      <p>Assim que os alunos submeterem o teste, os resultados aparecem aqui.</p>
+    </div>
+  <% } else { %>
+    <div class="tabela-scroll">
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th>Aluno</th>
+            <th>Turma</th>
+            <th>Ano letivo</th>
+            <th>Nota</th>
+            <th>Enviado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% respostas.forEach((r) => { const pct = r.total ? Math.round((r.nota / r.total) * 100) : 0; %>
+            <tr>
+              <td class="forte"><%= r.alunoNome %></td>
+              <td><%= r.turma %></td>
+              <td><%= r.ano_letivo %></td>
+              <td><span class="nota-pill <%= nivel(pct) %>"><%= r.nota %> / <%= r.total %> · <%= pct %>%</span></td>
+              <td class="muted"><%= new Date(r.enviadoEm).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<details class="card perguntas-detalhe" id="configuracoes" <%= (erroConfig || aviso) ? 'open' : '' %>>
+  <summary>
+    <h2>Configurações</h2>
+    <span class="chevron"><%- include('../partials/icon', { icone: 'chevron' }) %></span>
+  </summary>
+  <div style="margin-top:20px">
+    <% if (erroConfig) { %>
+      <p class="alerta"><%- include('../partials/icon', { icone: 'alerta' }) %><%= erroConfig %></p>
+    <% } %>
+    <% if (aviso) { %>
+      <p class="sucesso"><%- include('../partials/icon', { icone: 'check' }) %><%= aviso %></p>
+    <% } %>
+    <form method="POST" action="/professor/testes/<%= teste.id %>/configuracoes" class="form">
+      <%- include('_configuracoes', { config: config }) %>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><%- include('../partials/icon', { icone: 'check' }) %>Guardar configurações</button>
+      </div>
+    </form>
+  </div>
+</details>
+
+<details class="card perguntas-detalhe">
+  <summary>
+    <h2>Perguntas e respostas corretas</h2>
+    <span class="chevron"><%- include('../partials/icon', { icone: 'chevron' }) %></span>
+  </summary>
+  <ol class="lista-perguntas">
+    <% teste.perguntas.forEach((p) => { %>
+      <li>
+        <strong><%= p.enunciado %></strong>
+        <ul class="lista-opcoes">
+          <% p.opcoes.forEach((opcao, i) => { %>
+            <li class="<%= i === p.respostaCorreta ? 'opcao-correta' : '' %>">
+              <span><%= opcao %></span>
+              <% if (i === p.respostaCorreta) { %><span class="estado"><%- include('../partials/icon', { icone: 'check' }) %></span><% } %>
+            </li>
+          <% }) %>
+        </ul>
+      </li>
+    <% }) %>
+  </ol>
+</details>
+
+<%- include('../partials/footer') %>

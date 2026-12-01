@@ -1,0 +1,76 @@
+<%- include('../partials/header', { titulo: 'Resultado · ' + teste.titulo, usuario: usuario, classeContainer: 'container-estreito' }) %>
+<%
+  const pct = resposta.total ? Math.round((resposta.nota / resposta.total) * 100) : 0;
+  const nivel = pct >= 75 ? 'alta' : pct >= 50 ? 'media' : 'baixa';
+  const mensagem = pct === 100 ? 'Perfeito! Acertou em todas as perguntas.'
+    : pct >= 75 ? 'Excelente trabalho!'
+    : pct >= 50 ? 'Bom trabalho. Reveja as perguntas que errou.'
+    : 'Continue a praticar. Veja a correção abaixo.';
+%>
+
+<div class="card resultado-hero">
+  <div class="anel-nota <%= nivel %>" style="--pct: <%= pct %>">
+    <div class="anel-conteudo">
+      <strong><%= resposta.nota %>/<%= resposta.total %></strong>
+      <span><%= pct %>%</span>
+    </div>
+  </div>
+  <div class="resultado-info">
+    <p class="eyebrow">Resultado</p>
+    <h1><%= teste.titulo %></h1>
+    <p class="mensagem"><%= mensagem %></p>
+    <div class="meta-linha">
+      <span class="badge"><%- include('../partials/icon', { icone: 'user' }) %><%= resposta.aluno_nome %></span>
+      <span class="badge">Turma <%= resposta.turma %></span>
+      <span class="badge"><%= resposta.ano_letivo %></span>
+    </div>
+    <p class="muted small" style="margin:12px 0 0">Submetido a <%= new Date(resposta.enviadoEm).toLocaleString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %></p>
+  </div>
+</div>
+
+<section class="page-header" style="margin:36px 0 16px">
+  <div>
+    <h2 style="font-size:1.3rem">Correção</h2>
+    <p class="muted">A verde está a resposta correta; a vermelho, a sua resposta quando errou.</p>
+  </div>
+</section>
+
+<% detalhes.forEach((d, i) => {
+  const acertou = d.escolhida === d.respostaCorreta;
+  const semResposta = d.escolhida === null || d.escolhida === undefined;
+%>
+  <div class="card">
+    <div class="correcao-cabecalho">
+      <div>
+        <p class="eyebrow" style="color: var(--muted)">Pergunta <%= i + 1 %></p>
+        <h3><%= d.enunciado %></h3>
+      </div>
+      <% if (acertou) { %>
+        <span class="badge badge-sucesso"><%- include('../partials/icon', { icone: 'check' }) %>Certa</span>
+      <% } else if (semResposta) { %>
+        <span class="badge badge-aviso">Sem resposta</span>
+      <% } else { %>
+        <span class="badge badge-perigo"><%- include('../partials/icon', { icone: 'x' }) %>Errada</span>
+      <% } %>
+    </div>
+    <ul class="lista-opcoes">
+      <% d.opcoes.forEach((opcao, j) => {
+        const correta = j === d.respostaCorreta;
+        const errada = j === d.escolhida && !correta;
+      %>
+        <li class="<%= correta ? 'opcao-correta' : '' %> <%= errada ? 'opcao-errada' : '' %>">
+          <span><%= opcao %></span>
+          <% if (correta && j === d.escolhida) { %>
+            <span class="estado small">A sua resposta</span>
+          <% } else if (correta) { %>
+            <span class="estado small">Correta</span>
+          <% } else if (errada) { %>
+            <span class="estado small">A sua resposta</span>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+<% }) %>
+
+<%- include('../partials/footer') %>

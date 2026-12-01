@@ -1,0 +1,34 @@
+<%- include('partials/header', { titulo: 'Entrar', usuario: null, classeBody: 'auth' }) %>
+
+<div class="card auth-card">
+  <div class="auth-logo">
+    <span class="brand-mark"><%- include('partials/icon', { icone: 'logo' }) %></span>
+  </div>
+  <h1>Bem-vindo de volta</h1>
+  <p class="auth-subtitulo">Entre na área do professor para gerir os seus testes.</p>
+
+  <% if (erro) { %>
+    <p class="alerta"><%- include('partials/icon', { icone: 'alerta' }) %><%= erro %></p>
+  <% } %>
+
+  <form method="POST" action="/login" class="form">
+    <label>
+      Nome de utilizador
+      <input type="text" name="username" autocomplete="username" required autofocus />
+    </label>
+    <label>
+      Palavra-passe
+      <input type="password" name="password" autocomplete="current-password" required />
+    </label>
+    <button type="submit" class="btn btn-primary btn-large btn-block">Entrar</button>
+  </form>
+
+  <p class="auth-rodape">Ainda não tem conta? <a href="/registar">Criar conta</a></p>
+
+  <div class="auth-nota">
+    <%- include('partials/icon', { icone: 'info' }) %>
+    <span>É aluno? Não precisa de conta. Abra o link do teste que o seu professor lhe enviou.</span>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

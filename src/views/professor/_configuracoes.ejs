@@ -1,0 +1,68 @@
+<%# Campos de configuração de um teste. Espera `config` (valores do formulário). %>
+<div class="config-grupo">
+  <div class="config-grupo-titulo">
+    <%- include('../partials/icon', { icone: 'relogio' }) %>
+    <div>
+      <h3>Horário</h3>
+      <p class="muted small">Fora deste período os alunos não conseguem abrir o teste. Deixe em branco para não limitar.</p>
+    </div>
+  </div>
+  <div class="form-grid">
+    <label>
+      Abre em
+      <input type="datetime-local" name="abre_em" value="<%= config.abre_em %>" />
+    </label>
+    <label>
+      Fecha em
+      <input type="datetime-local" name="fecha_em" value="<%= config.fecha_em %>" />
+    </label>
+  </div>
+</div>
+
+<div class="config-grupo">
+  <div class="config-grupo-titulo">
+    <%- include('../partials/icon', { icone: 'lista' }) %>
+    <div>
+      <h3>Apresentação</h3>
+      <p class="muted small">Como as perguntas aparecem aos alunos.</p>
+    </div>
+  </div>
+  <label class="toggle">
+    <input type="checkbox" name="baralhar_perguntas" value="1" <%= config.baralhar_perguntas ? 'checked' : '' %> />
+    <span class="toggle-interruptor" aria-hidden="true"></span>
+    <span class="toggle-texto">
+      <strong>Baralhar as perguntas</strong>
+      <span>Cada aluno recebe as perguntas por uma ordem diferente.</span>
+    </span>
+  </label>
+  <label class="toggle">
+    <input type="checkbox" name="uma_por_vez" value="1" <%= config.uma_por_vez ? 'checked' : '' %> />
+    <span class="toggle-interruptor" aria-hidden="true"></span>
+    <span class="toggle-texto">
+      <strong>Uma pergunta de cada vez</strong>
+      <span>O aluno avança pergunta a pergunta e vê o progresso ao longo do teste.</span>
+    </span>
+  </label>
+</div>
+
+<div class="config-grupo">
+  <div class="config-grupo-titulo">
+    <%- include('../partials/icon', { icone: 'olho' }) %>
+    <div>
+      <h3>Resultado</h3>
+      <p class="muted small">Quando o aluno vê a nota e a correção.</p>
+    </div>
+  </div>
+  <div class="opcoes-cartao">
+    <label class="cartao-opcao">
+      <input type="radio" name="mostrar_resultado" value="imediato" <%= config.mostrar_resultado !== 'depois' ? 'checked' : '' %> />
+      <strong>Logo após submeter</strong>
+      <span>O aluno vê a nota e a correção assim que entrega.</span>
+    </label>
+    <label class="cartao-opcao">
+      <input type="radio" name="mostrar_resultado" value="depois" <%= config.mostrar_resultado === 'depois' ? 'checked' : '' %> />
+      <strong>Publicar mais tarde</strong>
+      <span>O resultado fica oculto até carregar em "Publicar resultados".</span>
+    </label>
+  </div>
+</div>
