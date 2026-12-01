@@ -36,11 +36,41 @@ function formatarDataHora(data) {
   });
 }
 
+const MAX_TURMAS = 30;
+const MAX_TAMANHO_TURMA = 50;
+
+// Lista de turmas sem vazios nem repetidos (ignorando maiúsculas/espaços).
+function normalizarTurmas(valor) {
+  let lista = [];
+  if (Array.isArray(valor)) lista = valor;
+  else if (valor && typeof valor === 'object') lista = Object.values(valor);
+  else if (typeof valor === 'string') lista = valor.split(/[,;\n]/);
+
+  const vistas = new Set();
+  const turmas = [];
+  for (const item of lista) {
+    const turma = String(item || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TAMANHO_TURMA);
+    const chave = turma.toLocaleLowerCase('pt-PT');
+    if (turma && !vistas.has(chave)) {
+      vistas.add(chave);
+      turmas.push(turma);
+    }
+  }
+  return turmas.slice(0, MAX_TURMAS);
+}
+
+function turmasDoTeste(teste) {
+  const valor = teste.turmas;
+  const lista = typeof valor === 'string' ? JSON.parse(valor) : valor;
+  return Array.isArray(lista) ? lista : [];
+}
+
 // Lê as configurações enviadas pelo formulário do professor.
 function lerConfiguracoes(body) {
   const abreEm = deInputDatetime(body.abre_em);
   const fechaEm = deInputDatetime(body.fecha_em);
   const config = {
+    turmas: normalizarTurmas(body.turmas),
     abreEm,
     fechaEm,
     baralharPerguntas: body.baralhar_perguntas === '1',
@@ -49,7 +79,8 @@ function lerConfiguracoes(body) {
   };
 
   let erro = null;
-  if ((body.abre_em || '').trim() && !abreEm) erro = 'A data de abertura não é válida.';
+  if (config.turmas.length === 0) erro = 'Indique pelo menos uma turma a que o teste se destina.';
+  else if ((body.abre_em || '').trim() && !abreEm) erro = 'A data de abertura não é válida.';
   else if ((body.fecha_em || '').trim() && !fechaEm) erro = 'A data de fecho não é válida.';
   else if (abreEm && fechaEm && fechaEm <= abreEm) erro = 'A data de fecho tem de ser depois da data de abertura.';
 
@@ -59,11 +90,12 @@ function lerConfiguracoes(body) {
 // Valores para preencher o formulário de configurações.
 function valoresFormulario(origem) {
   if (!origem) {
-    return { abre_em: '', fecha_em: '', baralhar_perguntas: false, uma_por_vez: false, mostrar_resultado: 'imediato' };
+    return { turmas: [], abre_em: '', fecha_em: '', baralhar_perguntas: false, uma_por_vez: false, mostrar_resultado: 'imediato' };
   }
   // Linha da base de dados
   if ('resultado_publicado' in origem) {
     return {
+      turmas: turmasDoTeste(origem),
       abre_em: paraInputDatetime(origem.abre_em),
       fecha_em: paraInputDatetime(origem.fecha_em),
       baralhar_perguntas: !!origem.baralhar_perguntas,
@@ -73,6 +105,7 @@ function valoresFormulario(origem) {
   }
   // Corpo de um formulário submetido com erro
   return {
+    turmas: normalizarTurmas(origem.turmas),
     abre_em: origem.abre_em || '',
     fecha_em: origem.fecha_em || '',
     baralhar_perguntas: origem.baralhar_perguntas === '1',
@@ -106,6 +139,8 @@ module.exports = {
   paraInputDatetime,
   formatarDataHora,
   lerConfiguracoes,
+  normalizarTurmas,
+  turmasDoTeste,
   valoresFormulario,
   estadoTeste,
   resultadoVisivel,

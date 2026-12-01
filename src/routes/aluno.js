@@ -4,7 +4,8 @@ const {
   TOLERANCIA_FECHO_MS,
   estadoTeste,
   resultadoVisivel,
-  baralhar
+  baralhar,
+  turmasDoTeste
 } = require('../configuracoes');
 
 // Rotas públicas: o aluno chega aqui pelo link que o professor partilha
@@ -24,7 +25,10 @@ function cookieResposta(testeId) {
 async function obterTeste(id) {
   const [testes] = await db.pool.query('SELECT * FROM testes WHERE id = ? LIMIT 1', [id]);
   const teste = testes[0];
-  if (teste) teste.perguntas = db.parseJson(teste.perguntas);
+  if (teste) {
+    teste.perguntas = db.parseJson(teste.perguntas);
+    teste.turmas = turmasDoTeste(teste);
+  }
   return teste;
 }
 
@@ -103,10 +107,14 @@ async function alunoRoutes(fastify) {
     let anoLetivo = (body.ano_letivo || '').trim();
     const respostasBody = body.respostas && typeof body.respostas === 'object' ? body.respostas : {};
 
+    // Quando o professor definiu as turmas, só aceita uma delas.
+    const turmaInvalida = turma && teste.turmas.length > 0 && !teste.turmas.includes(turma);
+    if (turmaInvalida) turma = '';
+
     if (!alunoNome || !turma || !anoLetivo) {
       if (!automatica) {
         return mostrarTeste(reply, teste, {
-          erro: 'Preencha o nome, a turma e o ano letivo.',
+          erro: turmaInvalida ? 'Escolha a sua turma da lista.' : 'Preencha o nome, a turma e o ano letivo.',
           valores: { aluno_nome: alunoNome, turma, ano_letivo: anoLetivo || anoLetivoAtual() },
           marcadas: respostasBody
         });

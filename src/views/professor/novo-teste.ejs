@@ -42,7 +42,7 @@
         <p class="muted">Pode alterá-las mais tarde na página do teste.</p>
       </div>
     </div>
-    <%- include('_configuracoes', { config: config }) %>
+    <%- include("_configuracoes", { config: config, sugestoesTurmas: sugestoesTurmas }) %>
   </div>
 
   <div id="perguntas-container"></div>
@@ -86,5 +86,6 @@
 </template>
 
 <script src="/public/js/novo-teste.js"></script>
+<script src="/public/js/turmas.js"></script>
 
 <%- include('../partials/footer') %>

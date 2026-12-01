@@ -1,4 +1,35 @@
-<%# Campos de configuração de um teste. Espera `config` (valores do formulário). %>
+<%# Campos de configuração de um teste. Espera `config` (valores do formulário) e `sugestoesTurmas`. %>
+<% const sugestoes = (typeof sugestoesTurmas !== 'undefined' ? sugestoesTurmas : []); %>
+<div class="config-grupo">
+  <div class="config-grupo-titulo">
+    <%- include('../partials/icon', { icone: 'users' }) %>
+    <div>
+      <h3>Turmas</h3>
+      <p class="muted small">A que turmas se destina o teste. Os alunos escolhem a sua turma desta lista, o que mantém os relatórios organizados.</p>
+    </div>
+  </div>
+  <div class="turmas-campo" data-turmas>
+    <div class="turmas-chips">
+      <% config.turmas.forEach((turma) => { %>
+        <span class="chip" data-turma="<%= turma %>">
+          <%= turma %>
+          <input type="hidden" name="turmas[]" value="<%= turma %>" />
+          <button type="button" class="chip-remover" aria-label="Remover <%= turma %>"><%- include('../partials/icon', { icone: 'x' }) %></button>
+        </span>
+      <% }) %>
+      <input type="text" class="turmas-input" maxlength="50" placeholder="<%= config.turmas.length ? 'Adicionar outra turma' : 'ex.: 9.º B — escreva e carregue Enter' %>" aria-label="Adicionar turma" />
+    </div>
+    <% if (sugestoes.length) { %>
+      <div class="turmas-sugestoes">
+        <span class="muted small">Usadas antes:</span>
+        <% sugestoes.forEach((turma) => { %>
+          <button type="button" class="sugestao" data-sugestao="<%= turma %>" <%= config.turmas.includes(turma) ? 'hidden' : '' %>>+ <%= turma %></button>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
 <div class="config-grupo">
   <div class="config-grupo-titulo">
     <%- include('../partials/icon', { icone: 'relogio' }) %>

@@ -47,7 +47,17 @@
       </label>
       <label>
         Turma
-        <input type="text" name="turma" value="<%= valores.turma %>" maxlength="50" placeholder="ex.: 9.º B" required />
+        <% if (teste.turmas.length > 0) { %>
+          <select name="turma" required>
+            <% const turmaEscolhida = valores.turma || (teste.turmas.length === 1 ? teste.turmas[0] : ''); %>
+            <option value="" disabled <%= !turmaEscolhida ? 'selected' : '' %>>Escolha a sua turma</option>
+            <% teste.turmas.forEach((turma) => { %>
+              <option value="<%= turma %>" <%= turmaEscolhida === turma ? 'selected' : '' %>><%= turma %></option>
+            <% }) %>
+          </select>
+        <% } else { %>
+          <input type="text" name="turma" value="<%= valores.turma %>" maxlength="50" placeholder="ex.: 9.º B" required />
+        <% } %>
       </label>
       <label>
         Ano letivo
@@ -114,7 +124,7 @@
     var barra = document.getElementById('barra-progresso');
     var passos = Array.prototype.slice.call(form.querySelectorAll('.passo'));
     var pontos = Array.prototype.slice.call(form.querySelectorAll('.ponto'));
-    var camposIdentificacao = Array.prototype.slice.call(passos[0].querySelectorAll('input[required]'));
+    var camposIdentificacao = Array.prototype.slice.call(passos[0].querySelectorAll('input[required], select[required]'));
     var passoAtual = 0;
     var aSubmeter = false;
 

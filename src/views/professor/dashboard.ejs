@@ -36,6 +36,11 @@
         <% } %>
         <h2><a href="/professor/testes/<%= teste.id %>"><%= teste.titulo %></a></h2>
         <% if (teste.descricao) { %><p class="descricao"><%= teste.descricao %></p><% } %>
+        <% if (teste.turmas.length) { %>
+          <div class="meta-linha" style="margin-top:4px">
+            <% teste.turmas.forEach((turma) => { %><span class="badge"><%- include('../partials/icon', { icone: 'users' }) %><%= turma %></span><% }) %>
+          </div>
+        <% } %>
 
         <div class="test-card-stats">
           <div class="mini-stat">

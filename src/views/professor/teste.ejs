@@ -2,7 +2,7 @@
 <%
   const totalPerguntas = teste.perguntas.length;
   const nivel = (pct) => (pct >= 75 ? 'alta' : pct >= 50 ? 'media' : 'baixa');
-  const turmas = new Set(respostas.map((r) => r.turma));
+  const linkTurma = (turma) => `/professor/testes/${teste.id}${turma ? '?turma=' + encodeURIComponent(turma) : ''}#respostas`;
   const estado = estadoTeste(teste);
   const ESTADOS = {
     agendado: { classe: 'badge-aviso', texto: 'Agendado' },
@@ -21,6 +21,9 @@
     <div class="meta-linha">
       <span class="badge <%= ESTADOS[estado].classe %>"><span class="ponto-estado"></span><%= ESTADOS[estado].texto %></span>
       <span class="badge badge-primaria"><%= totalPerguntas %> <%= totalPerguntas === 1 ? 'pergunta' : 'perguntas' %></span>
+      <% teste.turmas.forEach((turma) => { %>
+        <span class="badge"><%- include('../partials/icon', { icone: 'users' }) %><%= turma %></span>
+      <% }) %>
       <% if (teste.abre_em || teste.fecha_em) { %>
         <span class="badge"><%- include('../partials/icon', { icone: 'relogio' }) %>
           <% if (teste.abre_em && teste.fecha_em) { %><%= formatarDataHora(teste.abre_em) %> – <%= formatarDataHora(teste.fecha_em) %>
@@ -42,7 +45,7 @@
     <%- include('../partials/icon', { icone: 'enviar' }) %>
     <h2 style="margin:0">Partilhar com os alunos</h2>
   </div>
-  <p class="muted" style="margin:0">Envie este link. Os alunos não precisam de conta: indicam o nome, a turma e o ano letivo antes de responder.</p>
+  <p class="muted" style="margin:0">Envie este link. Os alunos não precisam de conta: indicam o nome, escolhem a turma<%= teste.turmas.length ? ' (' + teste.turmas.join(', ') + ')' : '' %> e o ano letivo antes de responder.</p>
   <div class="link-partilha">
     <input type="text" id="link-teste" value="<%= linkTeste %>" readonly onclick="this.select()" aria-label="Link do teste" />
     <button type="button" class="btn btn-primary" data-copiar="#link-teste">
@@ -75,9 +78,57 @@
   </div>
 <% } %>
 
+<% if (porTurma.length > 0) { %>
+  <div class="card">
+    <div class="card-header">
+      <h2>Resultados por turma</h2>
+    </div>
+    <div class="tabela-scroll">
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th>Turma</th>
+            <th>Respostas</th>
+            <th>Média</th>
+            <th>Melhor / Pior</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% porTurma.forEach((g) => { %>
+            <tr>
+              <td class="forte"><%= g.turma %><% if (!teste.turmas.includes(g.turma)) { %> <span class="muted small">(fora da lista)</span><% } %></td>
+              <td><%= g.total %></td>
+              <td>
+                <% if (g.total > 0) { %>
+                  <div class="barra">
+                    <div class="barra-trilho"><div class="barra-preenchida" style="width: <%= Math.round(g.media) %>%"></div></div>
+                    <span><%= Math.round(g.media) %>%</span>
+                  </div>
+                <% } else { %><span class="muted">sem respostas</span><% } %>
+              </td>
+              <td><% if (g.total > 0) { %><%= Math.round(g.melhor) %>% / <%= Math.round(g.pior) %>%<% } else { %><span class="muted">—</span><% } %></td>
+              <td style="text-align:right"><% if (g.total > 0) { %><a href="<%= linkTurma(g.turma) %>" class="small">Ver alunos</a><% } %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% } %>
+
+<% if (porTurma.length > 1) { %>
+  <nav class="filtro-chips" id="respostas" aria-label="Filtrar por turma">
+    <a href="<%= linkTurma('') %>" class="filtro-chip <%= !turmaFiltro ? 'ativo' : '' %>">Todas <span><%= totalRespostas %></span></a>
+    <% porTurma.forEach((g) => { %>
+      <a href="<%= linkTurma(g.turma) %>" class="filtro-chip <%= turmaFiltro === g.turma ? 'ativo' : '' %>"><%= g.turma %> <span><%= g.total %></span></a>
+    <% }) %>
+  </nav>
+<% } %>
+
 <div class="stats-row">
   <div class="stat-card">
-    <span class="stat-label">Respostas</span>
+    <span class="stat-label">Respostas<%= turmaFiltro ? ' · ' + turmaFiltro : '' %></span>
     <span class="stat-valor"><%= respostas.length %></span>
   </div>
   <div class="stat-card">
@@ -93,14 +144,16 @@
     </span>
   </div>
   <div class="stat-card">
-    <span class="stat-label">Turmas</span>
-    <span class="stat-valor"><%= turmas.size || '—' %></span>
+    <span class="stat-label">Pior nota</span>
+    <span class="stat-valor">
+      <% if (estatisticas) { %><%= estatisticas.minima %> <small>/ <%= totalPerguntas %></small><% } else { %>—<% } %>
+    </span>
   </div>
 </div>
 
 <div class="card">
   <div class="card-header">
-    <h2>Respostas dos alunos</h2>
+    <h2>Respostas dos alunos<%= turmaFiltro ? ' · ' + turmaFiltro : '' %></h2>
     <span class="badge"><%- include('../partials/icon', { icone: 'users' }) %><%= respostas.length %></span>
   </div>
   <% if (respostas.length === 0) { %>
@@ -150,7 +203,7 @@
       <p class="sucesso"><%- include('../partials/icon', { icone: 'check' }) %><%= aviso %></p>
     <% } %>
     <form method="POST" action="/professor/testes/<%= teste.id %>/configuracoes" class="form">
-      <%- include('_configuracoes', { config: config }) %>
+      <%- include("_configuracoes", { config: config, sugestoesTurmas: sugestoesTurmas }) %>
       <div class="form-actions">
         <button type="submit" class="btn btn-primary"><%- include('../partials/icon', { icone: 'check' }) %>Guardar configurações</button>
       </div>
@@ -179,5 +232,7 @@
     <% }) %>
   </ol>
 </details>
+
+<script src="/public/js/turmas.js"></script>
 
 <%- include('../partials/footer') %>

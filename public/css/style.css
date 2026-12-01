@@ -1965,3 +1965,206 @@ input[type="datetime-local"]:focus {
     padding: 22px;
   }
 }
+
+/* ==========================================================================
+   Turmas
+   ========================================================================== */
+
+select {
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--texto);
+  padding: 11px 40px 11px 14px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 12px center / 18px no-repeat;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-sm);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+select:hover {
+  border-color: #b9c0d0;
+}
+
+select:focus {
+  outline: none;
+  border-color: var(--primaria);
+  box-shadow: var(--anel-foco);
+}
+
+/* Campo de etiquetas */
+.turmas-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 7px 8px;
+  background: #fff;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-sm);
+  cursor: text;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.turmas-chips:focus-within {
+  border-color: var(--primaria);
+  box-shadow: var(--anel-foco);
+}
+
+.turmas-chips .turmas-input {
+  flex: 1;
+  min-width: 180px;
+  border: none;
+  padding: 5px 6px;
+  box-shadow: none;
+  background: transparent;
+}
+
+.turmas-chips .turmas-input:focus {
+  box-shadow: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--primaria-escura);
+  background: var(--primaria-suave);
+  border: 1px solid var(--primaria-borda);
+}
+
+.chip-remover {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--primaria);
+  cursor: pointer;
+}
+
+.chip-remover:hover {
+  color: #fff;
+  background: var(--primaria);
+}
+
+.chip-remover .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.turmas-sugestoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.sugestao {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--borda-forte);
+  background: #fff;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--texto-2);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.sugestao:hover {
+  border-color: var(--primaria);
+  border-style: solid;
+  color: var(--primaria);
+  background: var(--primaria-suave);
+}
+
+/* Filtros por turma (página do teste) */
+.filtro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  scroll-margin-top: 80px;
+}
+
+.filtro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--borda-forte);
+  background: #fff;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--texto-2);
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.filtro-chip span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: var(--muted);
+  background: #f1f3f8;
+}
+
+.filtro-chip:hover {
+  border-color: var(--primaria);
+  color: var(--primaria);
+}
+
+.filtro-chip.ativo {
+  border-color: var(--primaria);
+  background: var(--primaria);
+  color: #fff;
+}
+
+.filtro-chip.ativo span {
+  color: var(--primaria);
+  background: #fff;
+}
+
+/* Filtros dos relatórios */
+.filtros-card {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.filtros-acoes {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+}
+
+a.badge:hover {
+  border-color: var(--primaria);
+}
+
+@media (max-width: 720px) {
+  .filtros-card {
+    grid-template-columns: 1fr;
+  }
+
+  .filtros-acoes {
+    min-height: 0;
+  }
+}

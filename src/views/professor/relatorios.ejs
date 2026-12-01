@@ -1,80 +1,116 @@
 <%- include('../partials/header', { titulo: 'Relatórios', usuario: usuario, secao: 'relatorios' }) %>
 <%
   const nivel = (pct) => (pct >= 75 ? 'alta' : pct >= 50 ? 'media' : 'baixa');
-  const totalRespostas = todasRespostas.length;
-  const mediaGlobal = totalRespostas
-    ? Math.round(todasRespostas.reduce((s, r) => s + (r.total ? r.nota / r.total : 0), 0) / totalRespostas * 100)
-    : null;
-  const turmas = new Set(todasRespostas.map((r) => r.turma));
+  const linkFiltros = (alteracoes) => {
+    const f = { ...filtros, ...alteracoes };
+    const params = Object.entries(f).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`);
+    return '/professor/relatorios' + (params.length ? '?' + params.join('&') : '');
+  };
+  const barra = (pct) => `<div class="barra"><div class="barra-trilho"><div class="barra-preenchida" style="width: ${Math.round(pct)}%"></div></div><span>${Math.round(pct)}%</span></div>`;
+  const testeFiltrado = opcoes.testes.find((t) => t.id === filtros.teste);
 %>
 
 <section class="page-header">
   <div>
     <p class="eyebrow">Visão geral</p>
     <h1>Relatórios</h1>
-    <p class="muted">Desempenho dos alunos em todos os seus testes.</p>
+    <p class="muted">Desempenho dos alunos por turma e por teste.</p>
   </div>
 </section>
 
+<form method="GET" action="/professor/relatorios" class="card filtros-card" id="form-filtros">
+  <label>
+    Turma
+    <select name="turma">
+      <option value="">Todas as turmas</option>
+      <% opcoes.turmas.forEach((turma) => { %>
+        <option value="<%= turma %>" <%= filtros.turma === turma ? 'selected' : '' %>><%= turma %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label>
+    Teste
+    <select name="teste">
+      <option value="">Todos os testes</option>
+      <% opcoes.testes.forEach((t) => { %>
+        <option value="<%= t.id %>" <%= filtros.teste === t.id ? 'selected' : '' %>><%= t.titulo %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label>
+    Ano letivo
+    <select name="ano">
+      <option value="">Todos os anos</option>
+      <% opcoes.anos.forEach((ano) => { %>
+        <option value="<%= ano %>" <%= filtros.ano === ano ? 'selected' : '' %>><%= ano %></option>
+      <% }) %>
+    </select>
+  </label>
+  <div class="filtros-acoes">
+    <noscript><button type="submit" class="btn btn-primary">Filtrar</button></noscript>
+    <% if (temFiltros) { %>
+      <a href="/professor/relatorios" class="btn btn-link"><%- include('../partials/icon', { icone: 'x' }) %>Limpar</a>
+    <% } %>
+  </div>
+</form>
+
+<% if (temFiltros) { %>
+  <div class="meta-linha" style="margin:-6px 0 20px">
+    <span class="muted small">A mostrar:</span>
+    <% if (filtros.turma) { %><a class="badge badge-primaria" href="<%= linkFiltros({ turma: '' }) %>">Turma <%= filtros.turma %> ×</a><% } %>
+    <% if (testeFiltrado) { %><a class="badge badge-primaria" href="<%= linkFiltros({ teste: '' }) %>"><%= testeFiltrado.titulo %> ×</a><% } %>
+    <% if (filtros.ano) { %><a class="badge badge-primaria" href="<%= linkFiltros({ ano: '' }) %>"><%= filtros.ano %> ×</a><% } %>
+  </div>
+<% } %>
+
 <div class="stats-row">
   <div class="stat-card">
-    <span class="stat-label">Testes</span>
-    <span class="stat-valor"><%= resumoPorTeste.length %></span>
-  </div>
-  <div class="stat-card">
     <span class="stat-label">Respostas</span>
-    <span class="stat-valor"><%= totalRespostas %></span>
+    <span class="stat-valor"><%= respostas.length %></span>
   </div>
   <div class="stat-card">
-    <span class="stat-label">Média global</span>
-    <span class="stat-valor"><%= mediaGlobal === null ? '—' : mediaGlobal + '%' %></span>
+    <span class="stat-label">Média</span>
+    <span class="stat-valor"><%= geral ? Math.round(geral.media) + '%' : '—' %></span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Melhor / Pior</span>
+    <span class="stat-valor"><%= geral ? Math.round(geral.melhor) + '%' : '—' %> <small><%= geral ? '/ ' + Math.round(geral.pior) + '%' : '' %></small></span>
   </div>
   <div class="stat-card">
     <span class="stat-label">Turmas</span>
-    <span class="stat-valor"><%= turmas.size || '—' %></span>
+    <span class="stat-valor"><%= porTurma.length || '—' %></span>
   </div>
 </div>
 
 <div class="card">
   <div class="card-header">
-    <h2>Resumo por teste</h2>
+    <h2>Por turma</h2>
   </div>
-  <% if (resumoPorTeste.length === 0) { %>
-    <p class="muted">Ainda não criou nenhum teste.</p>
+  <% if (porTurma.length === 0) { %>
+    <p class="muted">Sem respostas para os filtros escolhidos.</p>
   <% } else { %>
     <div class="tabela-scroll">
       <table class="tabela">
         <thead>
           <tr>
-            <th>Teste</th>
-            <th>Perguntas</th>
+            <th>Turma</th>
             <th>Respostas</th>
-            <th>Nota média</th>
+            <th>Testes</th>
             <th>Média</th>
             <th>Melhor / Pior</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          <% resumoPorTeste.forEach((t) => { const temRespostas = Number(t.total_respostas) > 0; const pct = temRespostas ? Math.round(Number(t.media_percentagem)) : 0; %>
+          <% porTurma.forEach((g) => { %>
             <tr>
-              <td><a href="/professor/testes/<%= t.id %>"><%= t.titulo %></a></td>
-              <td><%= t.total_perguntas %></td>
-              <td><%= t.total_respostas %></td>
-              <td>
-                <% if (temRespostas) { %><%= Number(t.media_nota).toFixed(1) %> / <%= t.total_perguntas %><% } else { %><span class="muted">—</span><% } %>
-              </td>
-              <td>
-                <% if (temRespostas) { %>
-                  <div class="barra">
-                    <div class="barra-trilho"><div class="barra-preenchida" style="width: <%= pct %>%"></div></div>
-                    <span><%= pct %>%</span>
-                  </div>
-                <% } else { %>
-                  <span class="muted">sem respostas</span>
-                <% } %>
-              </td>
-              <td>
-                <% if (temRespostas) { %><%= t.nota_maxima %> / <%= t.nota_minima %><% } else { %><span class="muted">—</span><% } %>
+              <td class="forte"><%= g.turma %></td>
+              <td><%= g.total %></td>
+              <td><%= g.testes %></td>
+              <td><%- barra(g.media) %></td>
+              <td><%= Math.round(g.melhor) %>% / <%= Math.round(g.pior) %>%</td>
+              <td style="text-align:right">
+                <% if (filtros.turma !== g.turma) { %><a href="<%= linkFiltros({ turma: g.turma }) %>" class="small">Filtrar</a><% } %>
               </td>
             </tr>
           <% }) %>
@@ -86,11 +122,45 @@
 
 <div class="card">
   <div class="card-header">
-    <h2>Todas as respostas</h2>
-    <span class="badge"><%- include('../partials/icon', { icone: 'users' }) %><%= totalRespostas %></span>
+    <h2>Por teste</h2>
   </div>
-  <% if (totalRespostas === 0) { %>
-    <p class="muted">Ainda não há respostas de alunos.</p>
+  <% if (resumoPorTeste.length === 0) { %>
+    <p class="muted"><%= opcoes.testes.length ? 'Nenhum teste corresponde aos filtros.' : 'Ainda não criou nenhum teste.' %></p>
+  <% } else { %>
+    <div class="tabela-scroll">
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th>Teste</th>
+            <th>Turmas</th>
+            <th>Respostas</th>
+            <th>Média</th>
+            <th>Melhor / Pior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% resumoPorTeste.forEach((t) => { %>
+            <tr>
+              <td><a href="/professor/testes/<%= t.id %><%= filtros.turma ? '?turma=' + encodeURIComponent(filtros.turma) : '' %>"><%= t.titulo %></a></td>
+              <td class="muted small"><%= t.turmas.join(', ') || '—' %></td>
+              <td><%= t.respostas %></td>
+              <td><% if (t.estat) { %><%- barra(t.estat.media) %><% } else { %><span class="muted">sem respostas</span><% } %></td>
+              <td><% if (t.estat) { %><%= Math.round(t.estat.melhor) %>% / <%= Math.round(t.estat.pior) %>%<% } else { %><span class="muted">—</span><% } %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Respostas</h2>
+    <span class="badge"><%- include('../partials/icon', { icone: 'users' }) %><%= respostas.length %></span>
+  </div>
+  <% if (respostas.length === 0) { %>
+    <p class="muted">Sem respostas para os filtros escolhidos.</p>
   <% } else { %>
     <div class="tabela-scroll">
       <table class="tabela">
@@ -105,7 +175,7 @@
           </tr>
         </thead>
         <tbody>
-          <% todasRespostas.forEach((r) => { const pct = r.total ? Math.round((r.nota / r.total) * 100) : 0; %>
+          <% respostas.forEach((r) => { const pct = r.total ? Math.round((r.nota / r.total) * 100) : 0; %>
             <tr>
               <td class="forte"><%= r.aluno_nome %></td>
               <td><%= r.turma %></td>
@@ -120,5 +190,12 @@
     </div>
   <% } %>
 </div>
+
+<script>
+  // Aplica os filtros assim que se muda uma opção.
+  document.querySelectorAll('#form-filtros select').forEach(function (select) {
+    select.addEventListener('change', function () { select.form.submit(); });
+  });
+</script>
 
 <%- include('../partials/footer') %>

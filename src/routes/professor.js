@@ -1,7 +1,60 @@
 const { nanoid } = require('nanoid');
 const db = require('../db');
 const { requireRole } = require('../auth');
-const { lerConfiguracoes, valoresFormulario } = require('../configuracoes');
+const { lerConfiguracoes, valoresFormulario, turmasDoTeste } = require('../configuracoes');
+
+function compararTurmas(a, b) {
+  return a.localeCompare(b, 'pt', { numeric: true, sensitivity: 'base' });
+}
+
+function percentagem(r) {
+  return r.total ? (r.nota / r.total) * 100 : 0;
+}
+
+// Agrega respostas: quantidade, média/melhor/pior em percentagem.
+function agregar(respostas) {
+  if (respostas.length === 0) return null;
+  const pcts = respostas.map(percentagem);
+  return {
+    total: respostas.length,
+    media: pcts.reduce((s, p) => s + p, 0) / pcts.length,
+    melhor: Math.max(...pcts),
+    pior: Math.min(...pcts)
+  };
+}
+
+function agruparPorTurma(respostas) {
+  const grupos = new Map();
+  for (const r of respostas) {
+    if (!grupos.has(r.turma)) grupos.set(r.turma, []);
+    grupos.get(r.turma).push(r);
+  }
+  return [...grupos.entries()]
+    .map(([turma, lista]) => ({
+      turma,
+      ...agregar(lista),
+      testes: new Set(lista.map((r) => r.teste_id)).size
+    }))
+    .sort((a, b) => compararTurmas(a.turma, b.turma));
+}
+
+// Turmas já usadas pelo professor (nos testes e nas respostas), para sugestões e filtros.
+async function turmasConhecidas(professorId) {
+  const [testes] = await db.pool.query('SELECT turmas FROM testes WHERE professor_id = ?', [professorId]);
+  const [respostas] = await db.pool.query(
+    `SELECT DISTINCT r.turma FROM respostas r JOIN testes t ON t.id = r.teste_id
+     WHERE t.professor_id = ?`,
+    [professorId]
+  );
+  const vistas = new Map();
+  const juntar = (turma) => {
+    const chave = (turma || '').toLocaleLowerCase('pt-PT');
+    if (turma && !vistas.has(chave)) vistas.set(chave, turma);
+  };
+  testes.forEach((t) => turmasDoTeste(t).forEach(juntar));
+  respostas.forEach((r) => juntar(r.turma));
+  return [...vistas.values()].sort(compararTurmas);
+}
 
 async function obterTesteDoProfessor(id, professorId) {
   const [testes] = await db.pool.query(
@@ -9,7 +62,10 @@ async function obterTesteDoProfessor(id, professorId) {
     [id, professorId]
   );
   const teste = testes[0];
-  if (teste) teste.perguntas = db.parseJson(teste.perguntas);
+  if (teste) {
+    teste.perguntas = db.parseJson(teste.perguntas);
+    teste.turmas = turmasDoTeste(teste);
+  }
   return teste;
 }
 
@@ -28,12 +84,20 @@ async function mostrarTeste(request, reply, teste, extra = {}) {
      ORDER BY ano_letivo DESC, turma, aluno_nome`,
     [teste.id]
   );
-  const respostas = respostasRows.map((r) => ({
+  const todas = respostasRows.map((r) => ({
     ...r,
-    respostasDadas: db.parseJson(r.respostas_dadas),
     alunoNome: r.aluno_nome,
     enviadoEm: r.enviado_em
   }));
+
+  // Filtro por turma (?turma=...). As turmas do teste aparecem sempre, mesmo sem respostas.
+  const turmaFiltro = typeof request.query.turma === 'string' ? request.query.turma : '';
+  const respostas = turmaFiltro ? todas.filter((r) => r.turma === turmaFiltro) : todas;
+  const porTurma = agruparPorTurma(todas);
+  for (const turma of teste.turmas) {
+    if (!porTurma.some((g) => g.turma === turma)) porTurma.push({ turma, total: 0 });
+  }
+  porTurma.sort((a, b) => compararTurmas(a.turma, b.turma));
 
   const notas = respostas.map((r) => r.nota);
   const estatisticas = notas.length === 0 ? null : {
@@ -46,9 +110,13 @@ async function mostrarTeste(request, reply, teste, extra = {}) {
     usuario: request.usuario,
     teste,
     respostas,
+    totalRespostas: todas.length,
+    porTurma,
+    turmaFiltro,
     estatisticas,
     linkTeste: `${request.protocol}://${request.host}/t/${teste.id}`,
     config: extra.config || valoresFormulario(teste),
+    sugestoesTurmas: await turmasConhecidas(request.usuario.id),
     erroConfig: extra.erroConfig || null,
     aviso: extra.aviso || null
   });
@@ -71,6 +139,7 @@ async function professorRoutes(fastify) {
     const testesComContagem = testes.map((teste) => ({
       ...teste,
       perguntas: db.parseJson(teste.perguntas),
+      turmas: turmasDoTeste(teste),
       totalRespostas: teste.total_respostas,
       mediaPercentagem: teste.media_percentagem === null ? null : Math.round(Number(teste.media_percentagem))
     }));
@@ -86,18 +155,20 @@ async function professorRoutes(fastify) {
       usuario: request.usuario,
       erro: null,
       valores: null,
-      config: valoresFormulario(null)
+      config: valoresFormulario(null),
+      sugestoesTurmas: await turmasConhecidas(request.usuario.id)
     });
   });
 
   fastify.post('/testes/novo', async (request, reply) => {
     const { titulo, descricao } = request.body;
     const perguntasBody = request.body.perguntas;
-    const voltarComErro = (erro) => reply.view('professor/novo-teste.ejs', {
+    const voltarComErro = async (erro) => reply.view('professor/novo-teste.ejs', {
       usuario: request.usuario,
       erro,
       valores: request.body,
-      config: valoresFormulario(request.body)
+      config: valoresFormulario(request.body),
+      sugestoesTurmas: await turmasConhecidas(request.usuario.id)
     });
 
     if (!titulo || !perguntasBody || typeof perguntasBody !== 'object') {
@@ -134,12 +205,12 @@ async function professorRoutes(fastify) {
 
     await db.pool.query(
       `INSERT INTO testes
-         (id, professor_id, titulo, descricao, perguntas, abre_em, fecha_em,
+         (id, professor_id, titulo, descricao, perguntas, turmas, abre_em, fecha_em,
           baralhar_perguntas, uma_por_vez, mostrar_resultado, criado_em)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [teste.id, teste.professorId, teste.titulo, teste.descricao, JSON.stringify(perguntas),
-        config.abreEm, config.fechaEm, config.baralharPerguntas ? 1 : 0, config.umaPorVez ? 1 : 0,
-        config.mostrarResultado, new Date()]
+        JSON.stringify(config.turmas), config.abreEm, config.fechaEm,
+        config.baralharPerguntas ? 1 : 0, config.umaPorVez ? 1 : 0, config.mostrarResultado, new Date()]
     );
 
     return reply.redirect(`/professor/testes/${teste.id}`);
@@ -164,10 +235,10 @@ async function professorRoutes(fastify) {
 
     await db.pool.query(
       `UPDATE testes
-       SET abre_em = ?, fecha_em = ?, baralhar_perguntas = ?, uma_por_vez = ?, mostrar_resultado = ?
+       SET turmas = ?, abre_em = ?, fecha_em = ?, baralhar_perguntas = ?, uma_por_vez = ?, mostrar_resultado = ?
        WHERE id = ? AND professor_id = ?`,
-      [config.abreEm, config.fechaEm, config.baralharPerguntas ? 1 : 0, config.umaPorVez ? 1 : 0,
-        config.mostrarResultado, teste.id, request.usuario.id]
+      [JSON.stringify(config.turmas), config.abreEm, config.fechaEm, config.baralharPerguntas ? 1 : 0,
+        config.umaPorVez ? 1 : 0, config.mostrarResultado, teste.id, request.usuario.id]
     );
     return reply.redirect(`/professor/testes/${teste.id}?guardado=1#configuracoes`);
   });
@@ -190,24 +261,22 @@ async function professorRoutes(fastify) {
   });
 
   fastify.get('/relatorios', async (request, reply) => {
-    const [resumoPorTeste] = await db.pool.query(
-      `SELECT t.id, t.titulo, t.criado_em,
-              COUNT(r.id) AS total_respostas,
-              AVG(r.nota) AS media_nota,
-              AVG(r.nota / r.total * 100) AS media_percentagem,
-              MAX(r.nota) AS nota_maxima,
-              MIN(r.nota) AS nota_minima,
-              JSON_LENGTH(t.perguntas) AS total_perguntas
-       FROM testes t
-       LEFT JOIN respostas r ON r.teste_id = t.id
-       WHERE t.professor_id = ?
-       GROUP BY t.id
-       ORDER BY t.criado_em DESC`,
+    const q = request.query || {};
+    const filtros = {
+      turma: typeof q.turma === 'string' ? q.turma : '',
+      teste: typeof q.teste === 'string' ? q.teste : '',
+      ano: typeof q.ano === 'string' ? q.ano : ''
+    };
+
+    const [testesRows] = await db.pool.query(
+      `SELECT id, titulo, criado_em, turmas, JSON_LENGTH(perguntas) AS total_perguntas
+       FROM testes WHERE professor_id = ? ORDER BY criado_em DESC`,
       [request.usuario.id]
     );
+    const testes = testesRows.map((t) => ({ ...t, turmas: turmasDoTeste(t) }));
 
-    const [todasRespostas] = await db.pool.query(
-      `SELECT r.id, r.nota, r.total, r.enviado_em, r.aluno_nome, r.turma, r.ano_letivo,
+    const [todas] = await db.pool.query(
+      `SELECT r.id, r.teste_id, r.nota, r.total, r.enviado_em, r.aluno_nome, r.turma, r.ano_letivo,
               t.titulo AS teste_titulo
        FROM respostas r
        JOIN testes t ON t.id = r.teste_id
@@ -216,10 +285,35 @@ async function professorRoutes(fastify) {
       [request.usuario.id]
     );
 
+    const respostas = todas.filter((r) =>
+      (!filtros.turma || r.turma === filtros.turma)
+      && (!filtros.teste || r.teste_id === filtros.teste)
+      && (!filtros.ano || r.ano_letivo === filtros.ano));
+
+    // Resumo por teste (respeita os filtros de turma e ano letivo).
+    const resumoPorTeste = testes
+      .filter((t) => !filtros.teste || t.id === filtros.teste)
+      .filter((t) => !filtros.turma || t.turmas.includes(filtros.turma) || respostas.some((r) => r.teste_id === t.id))
+      .map((t) => {
+        const lista = respostas.filter((r) => r.teste_id === t.id);
+        return { ...t, respostas: lista.length, estat: agregar(lista) };
+      });
+
+    const anos = [...new Set(todas.map((r) => r.ano_letivo))].sort().reverse();
+
     return reply.view('professor/relatorios.ejs', {
       usuario: request.usuario,
+      filtros,
+      temFiltros: !!(filtros.turma || filtros.teste || filtros.ano),
+      opcoes: {
+        turmas: await turmasConhecidas(request.usuario.id),
+        testes,
+        anos
+      },
+      geral: agregar(respostas),
+      porTurma: agruparPorTurma(respostas),
       resumoPorTeste,
-      todasRespostas
+      respostas
     });
   });
 }

@@ -27,6 +27,7 @@ const TABELAS = [
     titulo VARCHAR(255) NOT NULL,
     descricao TEXT,
     perguntas JSON NOT NULL,
+    turmas JSON NULL,
     abre_em DATETIME NULL,
     fecha_em DATETIME NULL,
     baralhar_perguntas TINYINT(1) NOT NULL DEFAULT 0,
@@ -72,6 +73,7 @@ async function adicionarColunas(tabela, existentes, novas) {
 async function migrar() {
   // Configurações dos testes.
   await adicionarColunas('testes', await colunasDe('testes'), [
+    ['turmas', 'JSON NULL'],
     ['abre_em', 'DATETIME NULL'],
     ['fecha_em', 'DATETIME NULL'],
     ['baralhar_perguntas', 'TINYINT(1) NOT NULL DEFAULT 0'],
