@@ -23,6 +23,8 @@
       campo.querySelectorAll('[data-sugestao]').forEach(function (botao) {
         botao.hidden = atuais.indexOf(chave(botao.getAttribute('data-sugestao'))) !== -1;
       });
+      var caixa = campo.querySelector('.turmas-sugestoes');
+      if (caixa) caixa.hidden = !caixa.querySelector('[data-sugestao]:not([hidden])');
       input.placeholder = atuais.length ? 'Adicionar outra turma' : 'ex.: 9.º B — escreva e carregue Enter';
       input.setCustomValidity('');
     }
@@ -94,6 +96,17 @@
       var sugestao = event.target.closest('[data-sugestao]');
       if (sugestao) adicionar(sugestao.getAttribute('data-sugestao'));
     });
+
+    // Ao repor o formulário (ex.: "Cancelar"), volta às turmas iniciais.
+    var iniciais = existentes();
+    if (form) {
+      form.addEventListener('reset', function () {
+        chips.querySelectorAll('.chip').forEach(function (c) { c.remove(); });
+        iniciais.forEach(adicionar);
+        input.value = '';
+        atualizarSugestoes();
+      });
+    }
 
     if (form) {
       form.addEventListener('submit', function (event) {

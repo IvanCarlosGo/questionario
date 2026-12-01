@@ -20,7 +20,7 @@
       <input type="text" class="turmas-input" maxlength="50" placeholder="<%= config.turmas.length ? 'Adicionar outra turma' : 'ex.: 9.º B — escreva e carregue Enter' %>" aria-label="Adicionar turma" />
     </div>
     <% if (sugestoes.length) { %>
-      <div class="turmas-sugestoes">
+      <div class="turmas-sugestoes" <%= sugestoes.every((t) => config.turmas.includes(t)) ? "hidden" : "" %>>
         <span class="muted small">Usadas antes:</span>
         <% sugestoes.forEach((turma) => { %>
           <button type="button" class="sugestao" data-sugestao="<%= turma %>" <%= config.turmas.includes(turma) ? 'hidden' : '' %>>+ <%= turma %></button>

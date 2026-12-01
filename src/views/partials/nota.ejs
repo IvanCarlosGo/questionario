@@ -1,0 +1,10 @@
+<%
+  const pctNota = total ? Math.round((nota / total) * 100) : 0;
+  const nivelNota = pctNota >= 75 ? 'alta' : pctNota >= 50 ? 'media' : 'baixa';
+%><span class="nota-destaque <%= nivelNota %>" title="<%= nota %> de <%= total %> certas (<%= pctNota %>%)">
+  <span class="nota-valor"><%= nota %><small>/<%= total %></small></span>
+  <span class="nota-info">
+    <span class="nota-pct"><%= pctNota %>%</span>
+    <span class="nota-barra"><span style="width: <%= pctNota %>%"></span></span>
+  </span>
+</span>

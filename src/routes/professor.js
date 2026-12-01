@@ -240,7 +240,7 @@ async function professorRoutes(fastify) {
       [JSON.stringify(config.turmas), config.abreEm, config.fechaEm, config.baralharPerguntas ? 1 : 0,
         config.umaPorVez ? 1 : 0, config.mostrarResultado, teste.id, request.usuario.id]
     );
-    return reply.redirect(`/professor/testes/${teste.id}?guardado=1#configuracoes`);
+    return reply.redirect(`/professor/testes/${teste.id}?guardado=1`);
   });
 
   fastify.post('/testes/:id/publicar', async (request, reply) => {

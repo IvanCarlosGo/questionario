@@ -35,10 +35,19 @@
       <% if (teste.uma_por_vez) { %><span class="badge">Uma de cada vez</span><% } %>
     </div>
   </div>
-  <form method="POST" action="/professor/testes/<%= teste.id %>/eliminar" onsubmit="return confirm('Eliminar este teste e todas as respostas associadas?');" class="inline-form">
-    <button type="submit" class="btn btn-danger btn-small"><%- include('../partials/icon', { icone: 'trash' }) %>Eliminar</button>
-  </form>
+  <div class="acoes-cabecalho">
+    <button type="button" class="btn btn-secondary btn-engrenagem" data-abrir="dialogo-config" title="Configurações do teste" aria-label="Configurações do teste">
+      <%- include('../partials/icon', { icone: 'engrenagem' }) %>
+    </button>
+    <form method="POST" action="/professor/testes/<%= teste.id %>/eliminar" onsubmit="return confirm('Eliminar este teste e todas as respostas associadas?');" class="inline-form">
+      <button type="submit" class="btn btn-danger btn-small"><%- include('../partials/icon', { icone: 'trash' }) %>Eliminar</button>
+    </form>
+  </div>
 </section>
+
+<% if (aviso) { %>
+  <p class="sucesso aviso-temporario"><%- include('../partials/icon', { icone: 'check' }) %><%= aviso %></p>
+<% } %>
 
 <div class="card share-card">
   <div class="share-card-titulo">
@@ -168,19 +177,19 @@
         <thead>
           <tr>
             <th>Aluno</th>
+            <th>Nota</th>
             <th>Turma</th>
             <th>Ano letivo</th>
-            <th>Nota</th>
             <th>Enviado</th>
           </tr>
         </thead>
         <tbody>
-          <% respostas.forEach((r) => { const pct = r.total ? Math.round((r.nota / r.total) * 100) : 0; %>
+          <% respostas.forEach((r) => { %>
             <tr>
               <td class="forte"><%= r.alunoNome %></td>
+              <td class="col-nota"><%- include('../partials/nota', { nota: r.nota, total: r.total }) %></td>
               <td><%= r.turma %></td>
               <td><%= r.ano_letivo %></td>
-              <td><span class="nota-pill <%= nivel(pct) %>"><%= r.nota %> / <%= r.total %> · <%= pct %>%</span></td>
               <td class="muted"><%= new Date(r.enviadoEm).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %></td>
             </tr>
           <% }) %>
@@ -190,26 +199,28 @@
   <% } %>
 </div>
 
-<details class="card perguntas-detalhe" id="configuracoes" <%= (erroConfig || aviso) ? 'open' : '' %>>
-  <summary>
-    <h2>Configurações</h2>
-    <span class="chevron"><%- include('../partials/icon', { icone: 'chevron' }) %></span>
-  </summary>
-  <div style="margin-top:20px">
-    <% if (erroConfig) { %>
-      <p class="alerta"><%- include('../partials/icon', { icone: 'alerta' }) %><%= erroConfig %></p>
-    <% } %>
-    <% if (aviso) { %>
-      <p class="sucesso"><%- include('../partials/icon', { icone: 'check' }) %><%= aviso %></p>
-    <% } %>
-    <form method="POST" action="/professor/testes/<%= teste.id %>/configuracoes" class="form">
-      <%- include("_configuracoes", { config: config, sugestoesTurmas: sugestoesTurmas }) %>
-      <div class="form-actions">
-        <button type="submit" class="btn btn-primary"><%- include('../partials/icon', { icone: 'check' }) %>Guardar configurações</button>
+<dialog class="dialogo" id="dialogo-config" aria-labelledby="dialogo-config-titulo" <%= erroConfig ? 'data-abrir-ao-carregar' : '' %>>
+  <form method="POST" action="/professor/testes/<%= teste.id %>/configuracoes" class="dialogo-form">
+    <header class="dialogo-cabecalho">
+      <span class="seccao-icone"><%- include('../partials/icon', { icone: 'engrenagem' }) %></span>
+      <div>
+        <h2 id="dialogo-config-titulo">Configurações</h2>
+        <p class="muted small"><%= teste.titulo %></p>
       </div>
-    </form>
-  </div>
-</details>
+      <button type="button" class="btn btn-icon dialogo-fechar" data-fechar aria-label="Fechar"><%- include('../partials/icon', { icone: 'x' }) %></button>
+    </header>
+    <div class="dialogo-corpo" tabindex="-1" autofocus>
+      <% if (erroConfig) { %>
+        <p class="alerta"><%- include('../partials/icon', { icone: 'alerta' }) %><%= erroConfig %></p>
+      <% } %>
+      <%- include("_configuracoes", { config: config, sugestoesTurmas: sugestoesTurmas }) %>
+    </div>
+    <footer class="dialogo-rodape">
+      <button type="button" class="btn btn-link" data-fechar>Cancelar</button>
+      <button type="submit" class="btn btn-primary"><%- include('../partials/icon', { icone: 'check' }) %>Guardar configurações</button>
+    </footer>
+  </form>
+</dialog>
 
 <details class="card perguntas-detalhe">
   <summary>
