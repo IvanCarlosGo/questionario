@@ -40,7 +40,7 @@ const MAX_TURMAS = 30;
 const MAX_TAMANHO_TURMA = 50;
 
 // Lista de turmas sem vazios nem repetidos (ignorando maiúsculas/espaços).
-function normalizarTurmas(valor) {
+function normalizarTurmas(valor, max = MAX_TURMAS) {
   let lista = [];
   if (Array.isArray(valor)) lista = valor;
   else if (valor && typeof valor === 'object') lista = Object.values(valor);
@@ -56,7 +56,7 @@ function normalizarTurmas(valor) {
       turmas.push(turma);
     }
   }
-  return turmas.slice(0, MAX_TURMAS);
+  return turmas.slice(0, max);
 }
 
 function turmasDoTeste(teste) {

@@ -1,0 +1,91 @@
+<%- include('../partials/header', { titulo: 'Definições', usuario: usuario, secao: secao }) %>
+
+<section class="page-header">
+  <div>
+    <p class="eyebrow">Administração</p>
+    <h1>Definições</h1>
+    <p class="muted">Configurações gerais que se aplicam a toda a escola.</p>
+  </div>
+</section>
+
+<%- include('_nav', { aba: 'definicoes' }) %>
+
+<% if (sucesso) { %>
+  <p class="sucesso aviso-temporario"><%- include('../partials/icon', { icone: 'check' }) %><%= sucesso %></p>
+<% } %>
+<% if (erro) { %>
+  <p class="alerta"><%- include('../partials/icon', { icone: 'alerta' }) %><%= erro %></p>
+<% } %>
+
+<form method="POST" action="/admin/definicoes" class="form definicoes-form">
+  <div class="card" style="margin:0">
+    <div class="seccao-titulo">
+      <span class="seccao-icone"><%- include('../partials/icon', { icone: 'ficheiro' }) %></span>
+      <div>
+        <h2>Escola</h2>
+        <p class="muted">Identificação e ano letivo.</p>
+      </div>
+    </div>
+    <div class="form-grid">
+      <label>
+        Nome da escola
+        <input type="text" name="nome_escola" value="<%= valores.nomeEscola %>" maxlength="120" placeholder="ex.: Escola Secundária de Exemplo" />
+        <span class="campo-ajuda">Aparece no cabeçalho e no ecrã de entrada. Em branco mostra "Questionário".</span>
+      </label>
+      <label>
+        Ano letivo atual
+        <input type="text" name="ano_letivo" value="<%= valores.anoLetivo %>" maxlength="20" placeholder="<%= anoAutomatico %>" pattern="\d{4}/\d{4}" />
+        <span class="campo-ajuda">Vem preenchido no teste dos alunos. Em branco usa <%= anoAutomatico %> (calculado pela data).</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="card" style="margin:0">
+    <div class="seccao-titulo">
+      <span class="seccao-icone"><%- include('../partials/icon', { icone: 'users' }) %></span>
+      <div>
+        <h2>Turmas da escola</h2>
+        <p class="muted">Lista oficial sugerida aos professores ao criar testes, para que os nomes das turmas sejam iguais em todos os relatórios.</p>
+      </div>
+    </div>
+    <div class="turmas-campo" data-turmas data-opcional>
+      <div class="turmas-chips">
+        <% valores.turmasEscola.forEach((turma) => { %>
+          <span class="chip" data-turma="<%= turma %>">
+            <%= turma %>
+            <input type="hidden" name="turmas[]" value="<%= turma %>" />
+            <button type="button" class="chip-remover" aria-label="Remover <%= turma %>"><%- include('../partials/icon', { icone: 'x' }) %></button>
+          </span>
+        <% }) %>
+        <input type="text" class="turmas-input" maxlength="50" placeholder="<%= valores.turmasEscola.length ? 'Adicionar outra turma' : 'ex.: 9.º A — escreva e carregue Enter' %>" aria-label="Adicionar turma" />
+      </div>
+      <p class="campo-ajuda" style="margin-top:8px">Dica: pode colar várias de uma vez, separadas por vírgulas.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin:0">
+    <div class="seccao-titulo">
+      <span class="seccao-icone"><%- include('../partials/icon', { icone: 'cadeado' }) %></span>
+      <div>
+        <h2>Acesso</h2>
+        <p class="muted">Quem pode criar contas de professor.</p>
+      </div>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" name="registo_aberto" value="1" <%= valores.registoAberto ? 'checked' : '' %> />
+      <span class="toggle-interruptor" aria-hidden="true"></span>
+      <span class="toggle-texto">
+        <strong>Permitir que professores criem a própria conta</strong>
+        <span>Desligado: só o administrador cria contas (recomendado). Ligado: aparece "Criar conta" no ecrã de entrada.</span>
+      </span>
+    </label>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%- include('../partials/icon', { icone: 'check' }) %>Guardar definições</button>
+  </div>
+</form>
+
+<script src="/public/js/turmas.js"></script>
+
+<%- include('../partials/footer') %>

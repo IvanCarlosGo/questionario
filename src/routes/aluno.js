@@ -7,15 +7,15 @@ const {
   baralhar,
   turmasDoTeste
 } = require('../configuracoes');
+const { anoLetivoAutomatico } = require('../definicoes');
 
 // Rotas públicas: o aluno chega aqui pelo link que o professor partilha
 // (/t/:id) e não precisa de conta.
 
-function anoLetivoAtual() {
-  const agora = new Date();
-  const ano = agora.getFullYear();
-  // O ano letivo começa em setembro.
-  return agora.getMonth() >= 8 ? `${ano}/${ano + 1}` : `${ano - 1}/${ano}`;
+// Ano letivo definido pelo administrador ou, por omissão, calculado pela data.
+
+function anoLetivoAtual(request) {
+  return (request.definicoes && request.definicoes.anoLetivo) || anoLetivoAutomatico();
 }
 
 function cookieResposta(testeId) {
@@ -85,7 +85,7 @@ async function alunoRoutes(fastify) {
     if (estado !== 'aberto') return indisponivel(reply, teste, estado);
 
     return mostrarTeste(reply, teste, {
-      valores: { aluno_nome: '', turma: '', ano_letivo: anoLetivoAtual() }
+      valores: { aluno_nome: '', turma: '', ano_letivo: anoLetivoAtual(request) }
     });
   });
 
@@ -115,13 +115,13 @@ async function alunoRoutes(fastify) {
       if (!automatica) {
         return mostrarTeste(reply, teste, {
           erro: turmaInvalida ? 'Escolha a sua turma da lista.' : 'Preencha o nome, a turma e o ano letivo.',
-          valores: { aluno_nome: alunoNome, turma, ano_letivo: anoLetivo || anoLetivoAtual() },
+          valores: { aluno_nome: alunoNome, turma, ano_letivo: anoLetivo || anoLetivoAtual(request) },
           marcadas: respostasBody
         });
       }
       alunoNome = alunoNome || '(sem nome)';
       turma = turma || '—';
-      anoLetivo = anoLetivo || anoLetivoAtual();
+      anoLetivo = anoLetivo || anoLetivoAtual(request);
     }
 
     let nota = 0;

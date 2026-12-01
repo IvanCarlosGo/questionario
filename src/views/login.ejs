@@ -5,7 +5,10 @@
     <span class="brand-mark"><%- include('partials/icon', { icone: 'logo' }) %></span>
   </div>
   <h1>Bem-vindo de volta</h1>
-  <p class="auth-subtitulo">Entre na área do professor para gerir os seus testes.</p>
+  <p class="auth-subtitulo">
+    <% if (typeof definicoes !== 'undefined' && definicoes && definicoes.nomeEscola) { %><strong><%= definicoes.nomeEscola %></strong><br /><% } %>
+    Entre na área do professor para gerir os seus testes.
+  </p>
 
   <% if (erro) { %>
     <p class="alerta"><%- include('partials/icon', { icone: 'alerta' }) %><%= erro %></p>
@@ -23,7 +26,11 @@
     <button type="submit" class="btn btn-primary btn-large btn-block">Entrar</button>
   </form>
 
-  <p class="auth-rodape">Ainda não tem conta? <a href="/registar">Criar conta</a></p>
+  <% if (typeof definicoes !== 'undefined' && definicoes && definicoes.registoAberto) { %>
+    <p class="auth-rodape">Ainda não tem conta? <a href="/registar">Criar conta</a></p>
+  <% } else { %>
+    <p class="auth-rodape">Não tem conta? Peça acesso ao administrador da escola.</p>
+  <% } %>
 
   <div class="auth-nota">
     <%- include('partials/icon', { icone: 'info' }) %>

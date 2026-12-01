@@ -1,0 +1,73 @@
+<%- include('partials/header', { titulo: 'A minha conta', usuario: usuario, secao: 'conta', classeContainer: 'container-estreito' }) %>
+<% const iniciais = usuario.nome.trim().split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase(); %>
+
+<section class="perfil-cabecalho">
+  <span class="avatar avatar-grande <%= usuario.role === 'admin' ? 'avatar-admin' : '' %>"><%= iniciais %></span>
+  <div>
+    <p class="eyebrow">A minha conta</p>
+    <h1><%= usuario.nome %></h1>
+    <div class="meta-linha">
+      <span class="muted">@<%= usuario.username %></span>
+      <span class="badge <%= usuario.role === 'admin' ? 'badge-primaria' : '' %>"><%= usuario.role === 'admin' ? 'Administrador' : 'Professor' %></span>
+    </div>
+  </div>
+</section>
+
+<% if (sucesso) { %>
+  <p class="sucesso aviso-temporario"><%- include('partials/icon', { icone: 'check' }) %><%= sucesso %></p>
+<% } %>
+<% if (erro) { %>
+  <p class="alerta"><%- include('partials/icon', { icone: 'alerta' }) %><%= erro %></p>
+<% } %>
+
+<div class="card">
+  <div class="seccao-titulo">
+    <span class="seccao-icone"><%- include('partials/icon', { icone: 'user' }) %></span>
+    <div>
+      <h2>Nome</h2>
+      <p class="muted">Como aparece no cabeçalho e para o administrador.</p>
+    </div>
+  </div>
+  <form method="POST" action="/conta" class="form">
+    <input type="hidden" name="acao" value="nome" />
+    <label>
+      Nome completo
+      <input type="text" name="nome" value="<%= usuario.nome %>" required />
+    </label>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-secondary">Guardar nome</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="seccao-titulo">
+    <span class="seccao-icone"><%- include('partials/icon', { icone: 'cadeado' }) %></span>
+    <div>
+      <h2>Alterar palavra-passe</h2>
+      <p class="muted">Use pelo menos 6 caracteres.</p>
+    </div>
+  </div>
+  <form method="POST" action="/conta" class="form" autocomplete="off">
+    <input type="hidden" name="acao" value="password" />
+    <label>
+      Palavra-passe atual
+      <input type="password" name="atual" autocomplete="current-password" required />
+    </label>
+    <div class="form-grid">
+      <label>
+        Nova palavra-passe
+        <input type="password" name="nova" minlength="6" autocomplete="new-password" required />
+      </label>
+      <label>
+        Confirmar
+        <input type="password" name="confirmar" minlength="6" autocomplete="new-password" required />
+      </label>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><%- include('partials/icon', { icone: 'check' }) %>Alterar palavra-passe</button>
+    </div>
+  </form>
+</div>
+
+<%- include('partials/footer') %>

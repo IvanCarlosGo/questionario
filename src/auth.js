@@ -1,16 +1,18 @@
 function requireLogin(request, reply, done) {
-  if (!request.session.get('userId')) {
+  if (!request.usuario) {
     return reply.redirect('/login');
   }
   done();
 }
 
-function requireRole(role) {
+// Aceita um papel ou uma lista de papéis permitidos.
+function requireRole(roles) {
+  const permitidos = Array.isArray(roles) ? roles : [roles];
   return function (request, reply, done) {
-    if (!request.session.get('userId')) {
+    if (!request.usuario) {
       return reply.redirect('/login');
     }
-    if (request.session.get('role') !== role) {
+    if (!permitidos.includes(request.usuario.role)) {
       return reply.code(403).view('erro.ejs', {
         titulo: 'Acesso negado',
         mensagem: 'Não tem permissão para aceder a esta página.',

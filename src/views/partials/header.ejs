@@ -1,6 +1,8 @@
 <%
   const temUsuario = typeof usuario !== 'undefined' && usuario;
   const seccaoAtual = typeof secao !== 'undefined' ? secao : '';
+  const def = typeof definicoes !== 'undefined' && definicoes ? definicoes : {};
+  const nomeMarca = def.nomeEscola || 'Questionário';
   const iniciais = temUsuario
     ? usuario.nome.trim().split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
     : '';
@@ -9,7 +11,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title><%= typeof titulo !== 'undefined' ? titulo + ' · Questionário' : 'Questionário' %></title>
+  <title><%= typeof titulo !== 'undefined' ? titulo + ' · ' + nomeMarca : nomeMarca %></title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234f46e5'/%3E%3Cpath d='M11 15l3 3 9-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,12 +24,12 @@
       <% if (temUsuario) { %>
         <a class="brand" href="/">
           <span class="brand-mark"><%- include('icon', { icone: 'logo' }) %></span>
-          <span class="brand-texto">Questionário</span>
+          <span class="brand-texto"><%= nomeMarca %></span>
         </a>
       <% } else { %>
         <span class="brand">
           <span class="brand-mark"><%- include('icon', { icone: 'logo' }) %></span>
-          <span class="brand-texto">Questionário</span>
+          <span class="brand-texto"><%= nomeMarca %></span>
         </span>
       <% } %>
 
@@ -35,9 +37,14 @@
         <nav class="topnav">
           <a href="/professor" class="nav-link <%= seccaoAtual === 'testes' ? 'ativo' : '' %>">Testes</a>
           <a href="/professor/relatorios" class="nav-link <%= seccaoAtual === 'relatorios' ? 'ativo' : '' %>">Relatórios</a>
+          <% if (usuario.role === 'admin') { %>
+            <a href="/admin" class="nav-link <%= seccaoAtual === 'admin' ? 'ativo' : '' %>">Administração</a>
+          <% } %>
           <div class="user-menu">
-            <span class="avatar" title="<%= usuario.nome %>"><%= iniciais %></span>
-            <span class="user-nome"><%= usuario.nome %></span>
+            <a href="/conta" class="user-conta <%= seccaoAtual === 'conta' ? 'ativo' : '' %>" title="A minha conta">
+              <span class="avatar"><%= iniciais %></span>
+              <span class="user-nome"><%= usuario.nome %><% if (usuario.role === 'admin') { %><small>Administrador</small><% } %></span>
+            </a>
             <form action="/logout" method="POST" class="inline-form">
               <button type="submit" class="btn btn-icon" title="Sair" aria-label="Sair"><%- include('icon', { icone: 'sair' }) %></button>
             </form>

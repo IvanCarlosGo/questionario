@@ -17,8 +17,14 @@ const TABELAS = [
     nome VARCHAR(255) NOT NULL,
     username VARCHAR(100) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('professor', 'aluno') NOT NULL,
+    role ENUM('professor', 'aluno', 'admin') NOT NULL,
+    ativo TINYINT(1) NOT NULL DEFAULT 1,
     criado_em DATETIME NOT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS definicoes (
+    chave VARCHAR(64) PRIMARY KEY,
+    valor TEXT NOT NULL
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
   `CREATE TABLE IF NOT EXISTS testes (
@@ -71,6 +77,12 @@ async function adicionarColunas(tabela, existentes, novas) {
 
 // Atualiza bases de dados criadas por versões anteriores da aplicação.
 async function migrar() {
+  // Papel de administrador e contas ativas/inativas.
+  await pool.query("ALTER TABLE users MODIFY role ENUM('professor', 'aluno', 'admin') NOT NULL");
+  await adicionarColunas('users', await colunasDe('users'), [
+    ['ativo', 'TINYINT(1) NOT NULL DEFAULT 1']
+  ]);
+
   // Configurações dos testes.
   await adicionarColunas('testes', await colunasDe('testes'), [
     ['turmas', 'JSON NULL'],

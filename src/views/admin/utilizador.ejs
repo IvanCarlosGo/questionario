@@ -1,0 +1,134 @@
+<%- include('../partials/header', { titulo: alvo.nome, usuario: usuario, secao: secao, classeContainer: 'container-estreito' }) %>
+<% const iniciais = alvo.nome.trim().split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase(); %>
+
+<a href="/admin" class="voltar-link"><%- include('../partials/icon', { icone: 'voltar' }) %>Utilizadores</a>
+
+<section class="perfil-cabecalho">
+  <span class="avatar avatar-grande <%= alvo.role === 'admin' ? 'avatar-admin' : '' %>"><%= iniciais %></span>
+  <div>
+    <h1><%= alvo.nome %></h1>
+    <div class="meta-linha">
+      <span class="muted">@<%= alvo.username %></span>
+      <span class="badge <%= alvo.role === 'admin' ? 'badge-primaria' : '' %>"><%= alvo.role === 'admin' ? 'Administrador' : 'Professor' %></span>
+      <% if (alvo.ativo) { %>
+        <span class="badge badge-sucesso"><span class="ponto-estado"></span>Ativo</span>
+      <% } else { %>
+        <span class="badge"><span class="ponto-estado"></span>Desativado</span>
+      <% } %>
+      <span class="muted small"><%= contagem.testes %> testes · <%= contagem.respostas %> respostas</span>
+    </div>
+  </div>
+</section>
+
+<% if (sucesso) { %>
+  <p class="sucesso aviso-temporario"><%- include('../partials/icon', { icone: 'check' }) %><%= sucesso %></p>
+<% } %>
+<% if (erro) { %>
+  <p class="alerta"><%- include('../partials/icon', { icone: 'alerta' }) %><%= erro %></p>
+<% } %>
+
+<div class="card">
+  <div class="seccao-titulo">
+    <span class="seccao-icone"><%- include('../partials/icon', { icone: 'user' }) %></span>
+    <div>
+      <h2>Dados da conta</h2>
+      <p class="muted">Nome, nome de utilizador e papel.</p>
+    </div>
+  </div>
+  <form method="POST" action="/admin/utilizadores/<%= alvo.id %>" class="form">
+    <div class="form-grid">
+      <label>
+        Nome completo
+        <input type="text" name="nome" value="<%= alvo.nome %>" required />
+      </label>
+      <label>
+        Nome de utilizador
+        <input type="text" name="username" value="<%= alvo.username %>" pattern="[a-zA-Z0-9._\-]{3,50}" required />
+      </label>
+    </div>
+    <div>
+      <span class="rotulo-campo">Papel</span>
+      <div class="opcoes-cartao">
+        <label class="cartao-opcao">
+          <input type="radio" name="role" value="professor" <%= alvo.role !== 'admin' ? 'checked' : '' %> <%= proprio ? 'disabled' : '' %> />
+          <strong>Professor</strong>
+          <span>Cria testes e vê os seus relatórios.</span>
+        </label>
+        <label class="cartao-opcao">
+          <input type="radio" name="role" value="admin" <%= alvo.role === 'admin' ? 'checked' : '' %> <%= proprio ? 'disabled' : '' %> />
+          <strong>Administrador</strong>
+          <span>Também gere contas e definições.</span>
+        </label>
+      </div>
+      <% if (proprio) { %>
+        <input type="hidden" name="role" value="<%= alvo.role %>" />
+        <p class="campo-ajuda" style="margin-top:8px">Não pode alterar o seu próprio papel.</p>
+      <% } %>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><%- include('../partials/icon', { icone: 'check' }) %>Guardar alterações</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="seccao-titulo">
+    <span class="seccao-icone"><%- include('../partials/icon', { icone: 'cadeado' }) %></span>
+    <div>
+      <h2>Repor palavra-passe</h2>
+      <p class="muted">Defina uma nova palavra-passe e partilhe-a com a pessoa.</p>
+    </div>
+  </div>
+  <% if (erroPassword) { %>
+    <p class="alerta"><%- include('../partials/icon', { icone: 'alerta' }) %><%= erroPassword %></p>
+  <% } %>
+  <form method="POST" action="/admin/utilizadores/<%= alvo.id %>/palavra-passe" class="form" autocomplete="off">
+    <div class="form-grid">
+      <label>
+        Nova palavra-passe
+        <input type="password" name="password" minlength="6" autocomplete="new-password" required />
+      </label>
+      <label>
+        Confirmar
+        <input type="password" name="confirmar" minlength="6" autocomplete="new-password" required />
+      </label>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-secondary">Repor palavra-passe</button>
+    </div>
+  </form>
+</div>
+
+<% if (!proprio) { %>
+  <div class="card zona-perigo">
+    <div class="seccao-titulo">
+      <span class="seccao-icone"><%- include('../partials/icon', { icone: 'alerta' }) %></span>
+      <div>
+        <h2>Acesso</h2>
+        <p class="muted">Desativar impede a entrada sem apagar nada. Eliminar apaga a conta, os testes e as respostas.</p>
+      </div>
+    </div>
+    <div class="zona-perigo-linha">
+      <div>
+        <strong><%= alvo.ativo ? 'Desativar conta' : 'Ativar conta' %></strong>
+        <p class="muted small"><%= alvo.ativo ? 'A pessoa deixa de conseguir entrar. Os testes continuam disponíveis para os alunos.' : 'A pessoa volta a conseguir entrar.' %></p>
+      </div>
+      <form method="POST" action="/admin/utilizadores/<%= alvo.id %>/ativo" class="inline-form">
+        <input type="hidden" name="ativo" value="<%= alvo.ativo ? '0' : '1' %>" />
+        <button type="submit" class="btn btn-secondary"><%= alvo.ativo ? 'Desativar' : 'Ativar' %></button>
+      </form>
+    </div>
+    <div class="zona-perigo-linha">
+      <div>
+        <strong>Eliminar conta</strong>
+        <p class="muted small">Apaga também <%= contagem.testes %> teste(s) e <%= contagem.respostas %> resposta(s). Não pode ser desfeito.</p>
+      </div>
+      <form method="POST" action="/admin/utilizadores/<%= alvo.id %>/eliminar" class="inline-form"
+            onsubmit="return confirm('Eliminar a conta de <%= alvo.nome.replace(/'/g, '') %> e todos os seus testes e respostas? Esta ação não pode ser desfeita.');">
+        <button type="submit" class="btn btn-danger"><%- include('../partials/icon', { icone: 'trash' }) %>Eliminar</button>
+      </form>
+    </div>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

@@ -1,5 +1,6 @@
 const { nanoid } = require('nanoid');
 const db = require('../db');
+const definicoes = require('../definicoes');
 const { requireRole } = require('../auth');
 const { lerConfiguracoes, valoresFormulario, turmasDoTeste } = require('../configuracoes');
 
@@ -38,8 +39,10 @@ function agruparPorTurma(respostas) {
     .sort((a, b) => compararTurmas(a.turma, b.turma));
 }
 
-// Turmas já usadas pelo professor (nos testes e nas respostas), para sugestões e filtros.
+// Turmas oficiais da escola (definidas pelo administrador) e as já usadas pelo
+// professor nos testes e nas respostas, para sugestões e filtros.
 async function turmasConhecidas(professorId) {
+  const { turmasEscola } = await definicoes.obter();
   const [testes] = await db.pool.query('SELECT turmas FROM testes WHERE professor_id = ?', [professorId]);
   const [respostas] = await db.pool.query(
     `SELECT DISTINCT r.turma FROM respostas r JOIN testes t ON t.id = r.teste_id
@@ -51,6 +54,7 @@ async function turmasConhecidas(professorId) {
     const chave = (turma || '').toLocaleLowerCase('pt-PT');
     if (turma && !vistas.has(chave)) vistas.set(chave, turma);
   };
+  turmasEscola.forEach(juntar);
   testes.forEach((t) => turmasDoTeste(t).forEach(juntar));
   respostas.forEach((r) => juntar(r.turma));
   return [...vistas.values()].sort(compararTurmas);
@@ -123,7 +127,7 @@ async function mostrarTeste(request, reply, teste, extra = {}) {
 }
 
 async function professorRoutes(fastify) {
-  fastify.addHook('preHandler', requireRole('professor'));
+  fastify.addHook('preHandler', requireRole(['professor', 'admin']));
 
   fastify.get('/', async (request, reply) => {
     const [testes] = await db.pool.query(

@@ -1,0 +1,4 @@
+<nav class="admin-tabs" aria-label="Administração">
+  <a href="/admin" class="admin-tab <%= aba === 'utilizadores' ? 'ativo' : '' %>"><%- include('../partials/icon', { icone: 'users' }) %>Utilizadores</a>
+  <a href="/admin/definicoes" class="admin-tab <%= aba === 'definicoes' ? 'ativo' : '' %>"><%- include('../partials/icon', { icone: 'engrenagem' }) %>Definições</a>
+</nav>

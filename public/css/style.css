@@ -2371,3 +2371,174 @@ a.badge:hover {
 .turmas-sugestoes[hidden] {
   display: none;
 }
+
+/* ==========================================================================
+   Administração e conta
+   ========================================================================== */
+
+.user-conta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  transition: background 0.15s;
+}
+
+.user-conta:hover,
+.user-conta.ativo {
+  background: #f1f3f8;
+}
+
+.user-nome {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.user-nome small {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--primaria);
+}
+
+.avatar-admin {
+  color: #fff;
+  background: linear-gradient(135deg, #6366f1, #4338ca);
+  border-color: transparent;
+}
+
+.avatar-grande {
+  width: 64px;
+  height: 64px;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.perfil-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.perfil-cabecalho h1 {
+  margin-bottom: 4px;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.admin-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.admin-tab .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-tab:hover {
+  color: var(--texto);
+}
+
+.admin-tab.ativo {
+  color: var(--primaria);
+  border-bottom-color: var(--primaria);
+}
+
+.pessoa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pessoa > span:last-child {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.pessoa strong {
+  color: var(--texto);
+}
+
+.linha-inativa td {
+  opacity: 0.55;
+}
+
+.rotulo-campo {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--texto-2);
+}
+
+.campo-senha {
+  display: flex;
+  gap: 8px;
+}
+
+.campo-senha input {
+  flex: 1;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+.dialogo-estreito {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.dialogo-corpo.form {
+  gap: 18px;
+  padding-bottom: 20px;
+}
+
+.zona-perigo {
+  border-color: var(--perigo-borda);
+}
+
+.zona-perigo .seccao-icone {
+  color: var(--perigo);
+  background: var(--perigo-suave);
+}
+
+.zona-perigo-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--borda);
+}
+
+.zona-perigo-linha p {
+  margin: 2px 0 0;
+}
+
+.definicoes-form {
+  gap: 20px;
+}
+
+@media (max-width: 720px) {
+  .zona-perigo-linha {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-tabs {
+    overflow-x: auto;
+  }
+}

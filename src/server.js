@@ -31,28 +31,37 @@ async function main() {
   });
 
   const db = require('./db');
+  const definicoes = require('./definicoes');
   await db.initSchema();
+  await require('./utilizadores').garantirAdmin(fastify.log);
 
   fastify.addHook('preHandler', async (request, reply) => {
+    if (request.url.startsWith('/public/')) return;
+
     const userId = request.session.get('userId');
+    request.usuario = null;
     if (userId) {
+      // Contas desativadas perdem o acesso de imediato.
       const [rows] = await db.pool.query(
-        "SELECT * FROM users WHERE id = ? AND role = 'professor' LIMIT 1",
+        "SELECT * FROM users WHERE id = ? AND role IN ('professor', 'admin') AND ativo = 1 LIMIT 1",
         [userId]
       );
       request.usuario = rows[0] || null;
-    } else {
-      request.usuario = null;
     }
+
+    // Disponível em todas as vistas (nome da escola, registo aberto, ...).
+    request.definicoes = await definicoes.obter();
+    reply.locals = { ...(reply.locals || {}), definicoes: request.definicoes };
   });
 
   fastify.register(require('./routes/auth'));
   fastify.register(require('./routes/professor'), { prefix: '/professor' });
+  fastify.register(require('./routes/admin'), { prefix: '/admin' });
   fastify.register(require('./routes/aluno'), { prefix: '/t' });
 
   fastify.get('/', async (request, reply) => {
     if (!request.usuario) return reply.redirect('/login');
-    return reply.redirect('/professor');
+    return reply.redirect(request.usuario.role === 'admin' ? '/admin' : '/professor');
   });
 
   try {

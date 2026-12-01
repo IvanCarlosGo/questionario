@@ -1,0 +1,155 @@
+<%- include('../partials/header', { titulo: 'Administração', usuario: usuario, secao: secao }) %>
+<%
+  const iniciaisDe = (nome) => nome.trim().split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+%>
+
+<section class="page-header">
+  <div>
+    <p class="eyebrow">Administração</p>
+    <h1>Utilizadores</h1>
+    <p class="muted">Crie e gira as contas dos professores e administradores.</p>
+  </div>
+  <button type="button" class="btn btn-primary" data-abrir="dialogo-novo"><%- include('../partials/icon', { icone: 'plus' }) %>Novo utilizador</button>
+</section>
+
+<%- include('_nav', { aba: 'utilizadores' }) %>
+
+<% if (sucesso) { %>
+  <p class="sucesso aviso-temporario"><%- include('../partials/icon', { icone: 'check' }) %><%= sucesso %></p>
+<% } %>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <span class="stat-label">Professores ativos</span>
+    <span class="stat-valor"><%= stats.professores %></span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Testes</span>
+    <span class="stat-valor"><%= stats.testes %></span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Respostas</span>
+    <span class="stat-valor"><%= stats.respostas %></span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Turmas com respostas</span>
+    <span class="stat-valor"><%= stats.turmas %></span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Contas</h2>
+    <span class="badge"><%- include('../partials/icon', { icone: 'users' }) %><%= utilizadores.length %></span>
+  </div>
+  <div class="tabela-scroll">
+    <table class="tabela">
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th>Papel</th>
+          <th>Estado</th>
+          <th>Testes</th>
+          <th>Respostas</th>
+          <th>Criado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% utilizadores.forEach((u) => { %>
+          <tr class="<%= u.ativo ? '' : 'linha-inativa' %>">
+            <td>
+              <a href="/admin/utilizadores/<%= u.id %>" class="pessoa">
+                <span class="avatar <%= u.role === 'admin' ? 'avatar-admin' : '' %>"><%= iniciaisDe(u.nome) %></span>
+                <span>
+                  <strong><%= u.nome %><% if (u.id === usuario.id) { %> <span class="muted small">(você)</span><% } %></strong>
+                  <span class="muted small">@<%= u.username %></span>
+                </span>
+              </a>
+            </td>
+            <td><span class="badge <%= u.role === 'admin' ? 'badge-primaria' : '' %>"><%= u.role === 'admin' ? 'Administrador' : 'Professor' %></span></td>
+            <td>
+              <% if (u.ativo) { %>
+                <span class="badge badge-sucesso"><span class="ponto-estado"></span>Ativo</span>
+              <% } else { %>
+                <span class="badge"><span class="ponto-estado"></span>Desativado</span>
+              <% } %>
+            </td>
+            <td><%= u.total_testes %></td>
+            <td><%= u.total_respostas %></td>
+            <td class="muted"><%= new Date(u.criado_em).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short', year: 'numeric' }) %></td>
+            <td style="text-align:right; white-space:nowrap">
+              <a href="/admin/utilizadores/<%= u.id %>" class="btn btn-secondary btn-small">Gerir</a>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<dialog class="dialogo dialogo-estreito" id="dialogo-novo" aria-labelledby="dialogo-novo-titulo" <%= erroNovo ? 'data-abrir-ao-carregar' : '' %>>
+  <form method="POST" action="/admin/utilizadores" class="dialogo-form" autocomplete="off">
+    <header class="dialogo-cabecalho">
+      <span class="seccao-icone"><%- include('../partials/icon', { icone: 'user' }) %></span>
+      <div>
+        <h2 id="dialogo-novo-titulo">Novo utilizador</h2>
+        <p class="muted small">A pessoa entra com o nome de utilizador e a palavra-passe que definir.</p>
+      </div>
+      <button type="button" class="btn btn-icon dialogo-fechar" data-fechar aria-label="Fechar"><%- include('../partials/icon', { icone: 'x' }) %></button>
+    </header>
+    <div class="dialogo-corpo form">
+      <% if (erroNovo) { %>
+        <p class="alerta" style="margin:0"><%- include('../partials/icon', { icone: 'alerta' }) %><%= erroNovo %></p>
+      <% } %>
+      <label>
+        Nome completo
+        <input type="text" name="nome" value="<%= valoresNovo.nome %>" placeholder="ex.: Ana Ferreira" required autofocus />
+      </label>
+      <label>
+        Nome de utilizador
+        <input type="text" name="username" value="<%= valoresNovo.username %>" placeholder="ex.: ana.ferreira" pattern="[a-zA-Z0-9._\-]{3,50}" required />
+        <span class="campo-ajuda">Letras, números, ponto, hífen ou _. Usado para entrar.</span>
+      </label>
+      <label>
+        Palavra-passe inicial
+        <span class="campo-senha">
+          <input type="text" name="password" id="nova-password" minlength="6" required />
+          <button type="button" class="btn btn-ghost btn-small" id="gerar-password">Gerar</button>
+        </span>
+        <span class="campo-ajuda">Mínimo de 6 caracteres. Partilhe-a com a pessoa; ela pode alterá-la em "A minha conta".</span>
+      </label>
+      <div>
+        <span class="rotulo-campo">Papel</span>
+        <div class="opcoes-cartao">
+          <label class="cartao-opcao">
+            <input type="radio" name="role" value="professor" <%= valoresNovo.role !== 'admin' ? 'checked' : '' %> />
+            <strong>Professor</strong>
+            <span>Cria testes e vê os seus relatórios.</span>
+          </label>
+          <label class="cartao-opcao">
+            <input type="radio" name="role" value="admin" <%= valoresNovo.role === 'admin' ? 'checked' : '' %> />
+            <strong>Administrador</strong>
+            <span>Também gere contas e definições.</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <footer class="dialogo-rodape">
+      <button type="button" class="btn btn-link" data-fechar>Cancelar</button>
+      <button type="submit" class="btn btn-primary"><%- include('../partials/icon', { icone: 'plus' }) %>Criar conta</button>
+    </footer>
+  </form>
+</dialog>
+
+<script>
+  document.getElementById('gerar-password').addEventListener('click', function () {
+    var letras = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    var valores = new Uint32Array(10);
+    window.crypto.getRandomValues(valores);
+    var senha = Array.prototype.map.call(valores, function (v) { return letras[v % letras.length]; }).join('');
+    document.getElementById('nova-password').value = senha;
+  });
+</script>
+
+<%- include('../partials/footer') %>

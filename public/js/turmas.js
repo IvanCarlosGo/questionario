@@ -30,6 +30,11 @@
     }
 
     function adicionar(texto) {
+      // Várias turmas coladas de uma vez, separadas por vírgula, ponto e vírgula ou linha.
+      if (/[,;\n]/.test(texto)) {
+        texto.split(/[,;\n]/).forEach(adicionar);
+        return;
+      }
       var turma = texto.trim().replace(/\s+/g, ' ').slice(0, 50);
       if (!turma) return;
       if (existentes().map(chave).indexOf(chave(turma)) !== -1) return;
@@ -114,7 +119,7 @@
           adicionar(input.value);
           input.value = '';
         }
-        if (existentes().length === 0) {
+        if (existentes().length === 0 && !campo.hasAttribute('data-opcional')) {
           event.preventDefault();
           event.stopImmediatePropagation();
           input.setCustomValidity('Indique pelo menos uma turma.');
